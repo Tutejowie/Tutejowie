@@ -201,7 +201,11 @@
             cursor: grab;
         }
         #treeWrap.dragging { cursor: grabbing; user-select: none; }
+        #treeInner { box-sizing: content-box; width: max-content; min-width: 100%; }
         #treeSvg { display: block; margin: 0 auto; }
+        #treeSvg.relayout { animation: relayoutIn 0.4s ease-out; }
+        @keyframes relayoutIn { from { opacity: 0.2; } to { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { #treeSvg.relayout { animation: none; } }
 
         .node { cursor: pointer; outline: none; }
         .node .tile { stroke-width: 1.5; transition: stroke-width 0.15s; }
@@ -854,6 +858,39 @@
         .panel-bottom .pbtn { flex: 1 1 150px; }
         .panel-bottom .nopdf { flex: 1 1 100%; margin: 0; font-size: 0.85rem; color: var(--muted); }
 
+        .prel.kin-link { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+        .prel.kin-link:hover { color: #2d3544; }
+        .kin-chain { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 0.6rem 0 0.9rem; max-height: 52vh; overflow-y: auto; padding: 0.2rem 0.3rem 0.2rem 0; }
+        .kin-step { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 0.5rem 0.8rem 0.5rem 1.2rem; border: 2px solid var(--kc, #aab2bf); border-radius: 8px; background: var(--kf, #f1f3f5); font: 0.88rem sans-serif; cursor: pointer; overflow: hidden; }
+        .kin-step::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--ks, var(--kc, #aab2bf)); }
+        .kin-step small { color: #5b6473; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        .kin-step b { font-weight: 600; color: #232a36; }
+        .kin-step:hover { filter: brightness(0.97); }
+        .kin-step.end { cursor: default; }
+        .kin-step.dark b { color: #fff; }
+        .kin-step.dark small { color: #c7ccd6; }
+        .kin-step.end { box-shadow: 0 0 0 3px rgba(45, 53, 68, 0.18); }
+        .kin-chain.split { max-height: 58vh; }
+        .kin-top { align-self: center; width: min(70%, 260px); text-align: center; }
+        .kin-arms { position: relative; height: 22px; flex: none; }
+        .kin-arms::before { content: ""; position: absolute; left: 50%; top: 0; height: 11px; border-left: 2px solid #9aa3b2; }
+        .kin-cols.solo .kin-coltitle { display: none; }
+        .kin-arms::after { content: ""; position: absolute; left: 25%; right: 25%; top: 11px; bottom: 0; border: 2px solid #9aa3b2; border-bottom: none; }
+        .kin-arms.solo::after { display: none; }
+        .kin-arms.solo::before { height: 22px; }
+        .kin-cols.solo { grid-template-columns: 1fr; }
+        .kin-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; align-items: start; }
+        .kin-col { display: flex; flex-direction: column; min-width: 0; }
+        .kin-coltitle { text-align: center; font: 0.74rem sans-serif; color: #5b6473; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        .kin-self { text-align: center; color: #5b6473; font: 0.85rem sans-serif; padding: 0.5rem; }
+        .kin-arr { align-self: center; color: var(--muted); font-size: 1.1rem; line-height: 1.5; }
+        .me-list { margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.25rem; max-height: 34vh; overflow-y: auto; }
+        .me-list button { text-align: left; font: 0.9rem sans-serif; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+        .me-list button:hover, .me-list button.on { background: #eef2f7; border-color: #9aa3b2; }
+        .me-list small { color: var(--muted); }
+        .me-pick { margin: 0.4rem 0; font-size: 0.9rem; }
+        .me-rem { display: block; margin: 0.6rem 0; font-size: 0.9rem; }
+        .me-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
         /* ---------- Okno administratora ---------- */
         .modal-back {
             position: fixed;
@@ -998,7 +1035,10 @@
             <ul class="howto">
                 <li><b>Zobacz osobę:</b> kliknij jej kafelek. Po prawej otworzy się opis (daty, miejsca, biografia), a drzewo pokaże jej dzieci i wnuki.</li>
                 <li><b>Starsze pokolenia:</b> kliknij małe kółko z plusem <span class="howto-plus">+</span> nad kafelkiem – pojawią się rodzice tej osoby. Możesz też wybrać liczbę pokoleń z listy „Pokolenia”.</li>
+                <li><b>Rodzina męża lub żony:</b> w widoku gałęzi przy osobie, której rodzice nie są pokazani (np. przy małżonku), jest kółko z plusem <span class="howto-plus">+</span>. Kliknij je, a drzewo płynnie przejdzie do rodziny tej osoby – jej rodziców, rodzeństwa i wszystkich potomków. Przycisk „↶ Wróć” cofa do poprzedniego widoku.</li>
                 <li><b>Szukanie:</b> wpisz imię lub nazwisko w polu „Szukaj osoby w drzewie” i wybierz osobę z listy.</li>
+                <li><b>Ustaw siebie:</b> po odblokowaniu danych rodziny możesz wybrać osobę (siebie), od której zaczyna się drzewo – przyciskiem „Ustaw siebie w drzewie”. W panelu osoby kliknięcie stopnia pokrewieństwa (np. „Praprababcia ze strony matki ›”) pokazuje schemat pokrewieństwa z Tobą. Przy wejściu na stronę zobaczysz jej przodków, a ją samą w centrum. Wybór zapisuje się tylko w Twojej przeglądarce.</li>
+                <li><b>Wyśrodkowanie:</b> wyszukana lub kliknięta osoba płynnie przesuwa się na środek widoku.</li>
                 <li><b>Nazwiska:</b> kliknij kolorowy przycisk (np. „Marszałek”) – zobaczysz najstarszego znanego przodka z tym nazwiskiem i całą jego rodzinę (dzieci, wnuki…). Przycisk „Całe drzewo” wraca do widoku początkowego.</li>
                 <li><b>Przesuwanie i powiększanie:</b> przeciągnij drzewo myszą (na telefonie – palcem). Przyciski „−” i „+” zmieniają wielkość, „Całość” pokazuje całe drzewo, a „Igor” wraca do widoku początkowego.</li>
             </ul>
@@ -1043,10 +1083,12 @@
                     <button type="button" class="ctl only-tree-btn" id="oriBtn" hidden title="Przełącz między układem poziomym a pionowym"></button>
                     <button type="button" class="ctl only-tree-btn" id="dirBtn" hidden title="Zamień strony: przodkowie po prawej albo po lewej">⇄ Odwróć strony</button>
                     <button type="button" class="ctl lockbtn" id="unlockBtn" hidden></button>
+                    <button type="button" class="ctl" id="meBtn" hidden title="Wybierz osobę, od której zaczyna się drzewo (zapisywane tylko w tej przeglądarce)">👤 Ustaw siebie w drzewie</button>
                 </div>
             </div>
 
             <div class="branch-bar" id="branchBar" hidden>
+                <button type="button" class="ctl" id="bkBack" hidden>↶ Wróć</button>
                 <button type="button" class="ctl" id="bkAll">← Całe drzewo</button>
                 <button type="button" class="ctl" id="bkUp">↑ Rodzice</button>
                 <span class="ttl" id="bkTitle"></span>
@@ -1218,6 +1260,40 @@
     </aside>
 
     <!-- OKNO ADMINISTRATORA -->
+    <div class="modal-back" id="kinModal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kinTitle" style="width:min(640px,100%)">
+            <div class="modal-head">
+                <h3 id="kinTitle">Pokrewieństwo</h3>
+                <button type="button" class="modal-x" id="kinClose" aria-label="Zamknij">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="me-pick" id="kinSum"></p>
+                <div class="kin-chain" id="kinChain"></div>
+                <p class="adm-note" id="kinNote"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-back" id="meModal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="meTitle" style="width:min(520px,100%)">
+            <div class="modal-head">
+                <h3 id="meTitle">Ustaw siebie w drzewie</h3>
+                <button type="button" class="modal-x" id="meClose" aria-label="Zamknij">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="adm-note">Wybierz osobę z drzewa. Po wejściu na stronę (po odblokowaniu danych) zobaczysz jej przodków, a ona sama będzie w centrum. Wybór jest zapisywany <b>wyłącznie w Twojej przeglądarce</b> – nie trafia na serwer ani do pliku dane.js.</p>
+                <input type="search" id="meQ" placeholder="Wpisz imię lub nazwisko…" autocomplete="off" style="width:100%;box-sizing:border-box;font:0.95rem sans-serif;padding:0.5rem 0.7rem;border:1px solid #cfd4dc;border-radius:6px">
+                <div id="meList" class="me-list"></div>
+                <p id="mePick" class="me-pick" hidden></p>
+                <label class="me-rem"><input type="checkbox" id="meRem" checked> Zapamiętaj w tej przeglądarce</label>
+                <div class="me-acts">
+                    <button type="button" class="sbtn primary" id="meOk" disabled>Ustaw</button>
+                    <button type="button" class="sbtn" id="meReset">Przywróć domyślną osobę</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-back" id="adminModal" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="admTitle">
             <div class="modal-head">
@@ -1948,13 +2024,24 @@
                 });
 
                 M.root = M.byId[data.rootId] || M.people[0];
+                M.homeId = data.colorRootId || M.root.id;             // kolory linii rodowych liczone zawsze od domyślnej osoby głównej
+                if (M.homeId !== M.root.id && M.byId[M.homeId]) (function cw(p, lo, hi, stack) {
+                    if (stack[p.id]) return;
+                    stack[p.id] = 1;
+                    if (p.t == null) p.t = (lo + hi) / 2;
+                    var mid = (lo + hi) / 2;
+                    if (p.father) cw(p.father, lo, mid, stack);
+                    if (p.mother) cw(p.mother, mid, hi, stack);
+                    delete stack[p.id];
+                })(M.byId[M.homeId], 0, 1, {});
 
                 /* pokolenie i kolor (miejsce w wachlarzu) – tylko dla przodków osoby głównej */
                 (function walk(p, depth, lo, hi, stack) {
                     if (stack[p.id]) return;
                     stack[p.id] = 1;
                     if (p.depth == null || depth < p.depth) p.depth = depth;
-                    if (p.t == null) p.t = (lo + hi) / 2;
+                    if (M.homeId === M.root.id) { if (p.t == null) p.t = (lo + hi) / 2; }
+                    else if (p._ft == null) p._ft = (lo + hi) / 2;     // wybrana osoba: kolor z jej wachlarza tylko awaryjnie (gdy nie ma koloru z drzewa głównego)
                     var mid = (lo + hi) / 2;
                     if (p.father) walk(p.father, depth + 1, lo, mid, stack);
                     if (p.mother) walk(p.mother, depth + 1, mid, hi, stack);
@@ -1977,6 +2064,7 @@
                     });
                 }
 
+                M.people.forEach(function (p) { if (p.t == null && p._ft != null) p.t = p._ft; });
                 M.isDescendant = function (ancestorId, personId) {
                     var seen = {}, stack = [ancestorId];
                     while (stack.length) {
@@ -2126,7 +2214,7 @@
                     var w = tw(n.p);
                     out.tiles.push({ p: n.p, x: n.x, y: n.y, w: w, key: n.key, depth: n.depth });
                     out.byKey[n.key] = n;
-                    var color = n.p === M.root ? "#9aa3b2" : lineColor(n.p);
+                    var color = n.p.id === M.homeId ? "#9aa3b2" : lineColor(n.p);
                     if (n.f || n.m) {
                         var cx, y0;
                         if (n.f && n.m) {
@@ -2311,7 +2399,7 @@
                 all.forEach(function (n) {
                     out.tiles.push({ p: n.p, x: n.x, y: n.y, w: TW, key: n.key, depth: n.depth });
                     out.byKey[n.key] = n;
-                    var color = n.p === M.root ? "#9aa3b2" : lineColor(n.p);
+                    var color = n.p.id === M.homeId ? "#9aa3b2" : lineColor(n.p);
                     var edge = olderRight ? n.x + TW : n.x, y0 = n.y + TH / 2, bx = edge + sgn * HG / 2;
                     if (n.f || n.m) {
                         var ys = [y0], d = "M" + edge + " " + y0 + "H" + bx;
@@ -2504,7 +2592,7 @@
             document.title = "Drzewo genealogiczne – Tutejowie";
         }
         var state = {
-            view: "pedigree", gen: 3, branch: null, selId: null, bio: false,
+            view: "pedigree", gen: 3, branch: null, hist: [], selId: null, bio: false,
             orient: "v", olderRight: true,
             scale: 1, L: null, ped: null, shown: {}
         };
@@ -2515,6 +2603,276 @@
         /* ---------- zaszyfrowane dane żyjących (AES-256-GCM, klucz z hasła przez PBKDF2 – Web Crypto, bez bibliotek) ---------- */
         var LOCKED = window.FAMILY_DATA && window.FAMILY_DATA.locked;       // zaszyfrowany blok z pliku dane.js (hasła tu NIE ma)
         var unlocked = false;
+        /* „Ustaw siebie”: punkt wyjścia drzewa wybrany przez odwiedzającego – tylko w jego przeglądarce (localStorage), nigdy w dane.js */
+        var LS_ME = "tuteja_me" + LS_SUF, meId = null, mePick = null;
+        try { meId = parseInt(localStorage.getItem(LS_ME), 10) || null; } catch (e) {}
+        function modelData() {
+            if (unlocked && meId && DATA.people.some(function (p) { return p.id === meId && !p.living; }))
+                return Object.assign({}, DATA, { rootId: meId, colorRootId: DATA.rootId });
+            return DATA;
+        }
+        function applyMe(id, remember) {
+            meId = id || null;
+            try { if (meId && remember) localStorage.setItem(LS_ME, String(meId)); else localStorage.removeItem(LS_ME); } catch (e) {}
+            afterModelChange();
+            state.hist = []; state.ped = null; state.view = "pedigree"; state.branch = null;
+            showPedigree();
+            syncMeBtn();
+        }
+        function syncMeBtn() {
+            var b = $("meBtn"), ok = unlocked && LOCKED, cur = modelData() !== DATA && M.root;
+            b.hidden = !ok;
+            b.textContent = cur ? "👤 Punkt wyjścia: " + M.root.name + " · zmień" : "👤 Ustaw siebie w drzewie";
+        }
+        function meLifeText(p) { var y = yearOf(p.b || p.birth); return y ? " (ur. " + y + ")" : ""; }
+        function meRenderList() {
+            var box = $("meList"), q = $("meQ").value, res = searchPeople(q).slice(0, 12);
+            box.textContent = "";
+            res.forEach(function (r) {
+                var b = el("button", null, r.p.name);
+                b.type = "button";
+                b.appendChild(el("small", null, meLifeText(r.p)));
+                if (mePick === r.p.id) b.className = "on";
+                b.addEventListener("click", function () { mePick = r.p.id; meRenderList(); meSyncPick(); });
+                box.appendChild(b);
+            });
+        }
+        function meSyncPick() {
+            var p = mePick && M.byId[mePick], el2 = $("mePick");
+            el2.hidden = !p;
+            if (p) el2.textContent = "Wybrano: " + p.name + meLifeText(p);
+            $("meOk").disabled = !p;
+        }
+        function openMe(pid) {
+            mePick = pid || null;
+            $("meQ").value = pid && M.byId[pid] ? M.byId[pid].name : "";
+            var stored = false;
+            try { stored = !!localStorage.getItem(LS_ME); } catch (e) {}
+            $("meRem").checked = true;
+            $("meReset").hidden = !(meId && modelData() !== DATA);
+            $("meModal").hidden = false;
+            meRenderList(); meSyncPick();
+            $("meQ").focus();
+        }
+        function closeMe() { $("meModal").hidden = true; }
+
+        /* ---------- schemat pokrewieństwa (tylko po odblokowaniu danych) ---------- */
+        function kinCanShow() { return unlocked && LOCKED; }
+        function ancWord(d, male) {
+            if (d === 0) return "ja";
+            if (d === 1) return male ? "tata" : "mama";
+            var pra = "";
+            for (var i = 0; i < d - 2; i++) pra += "pra";
+            return pra + (male ? "dziadek" : "babcia");
+        }
+        function kinUp(x) {                                      // przodkowie osoby x: id → {p, d, down} (down = dziecko, przez które dotarliśmy)
+            var res = {}, q = [{ p: x, d: 0, down: null }];
+            res[x.id] = q[0];
+            while (q.length) {
+                var c = q.shift();
+                [c.p.father, c.p.mother].forEach(function (par) {
+                    if (!par || par.living || res[par.id]) return;
+                    var e = { p: par, d: c.d + 1, down: c.p };
+                    res[par.id] = e; q.push(e);
+                });
+            }
+            return res;
+        }
+        function kinDown(upMap, A, x) {                          // lista osób od A (bez A) w dół do x
+            var out = [], cur = upMap[A.id];
+            while (cur && cur.p !== x) { cur = upMap[cur.down.id]; out.push(cur.p); }
+            return out;
+        }
+        function ordinalPl(n) { return ["", "pierwszego", "drugiego", "trzeciego", "czwartego", "piątego"][n] || (n + "."); }
+        function kinTerm(a, b, p, rootP, leftParent, right) {      // a = pokolenia od przodka do „ja”, b = do osoby p
+            var m = p.gender === "male";
+            if (a === 0) {
+                if (b === 1) return m ? "Syn" : "Córka";
+                var pr = ""; for (var k = 0; k < b - 2; k++) pr += "pra";
+                return pr.charAt(0).toUpperCase() + pr.slice(1) + (pr ? (m ? "wnuk" : "wnuczka") : (m ? "Wnuk" : "Wnuczka"));
+            }
+            if (a === 1 && b === 1) {
+                var full = rootP && p.father && p.mother && p.father === rootP.father && p.mother === rootP.mother;
+                return (m ? "Brat" : "Siostra") + (rootP && !full ? (m ? " przyrodni" : " przyrodnia") : "");
+            }
+            if (a === 1 && b === 2) return (leftParent && leftParent.gender === "male")
+                ? (m ? "Bratanek" : "Bratanica") : (m ? "Siostrzeniec" : "Siostrzenica");
+            if (a === 2 && b === 1) return m ? "Wujek" : "Ciocia";
+            if (a === b && a >= 2) return (m ? "Kuzyn" : "Kuzynka") + (a > 2 ? " " + (a - 1) + " st." : "");
+            if (a === 3 && b === 1) {
+                var gp = right && right[0];                      // dziadek/babcia „ja”, którego rodzeństwem jest osoba p
+                return (m ? "Brat " : "Siostra ") + (gp ? (gp.gender === "male" ? "dziadka" : "babci") : "dziadka lub babci");
+            }
+            if (a >= 3 && b === a - 1) {
+                var par = right && right[right.length - 2];      // rodzic „ja”, którego kuzynem jest osoba p
+                return (m ? "Kuzyn " : "Kuzynka ") + (par ? (par.gender === "male" ? "taty" : "mamy") : "rodzica");
+            }
+            if (a >= 2 && b === a + 1) return m ? "Syn kuzyna lub kuzynki" : "Córka kuzyna lub kuzynki";
+            if (b > a && a >= 1) return (m ? "Dalszy krewny (potomek rodzeństwa przodka)" : "Dalsza krewna (potomkini rodzeństwa przodka)");
+            return m ? "Krewny" : "Krewna";
+        }
+        function kinCommon(p, root) {
+            var up = kinUp(p), um = kinUp(root), best = null;
+            Object.keys(up).forEach(function (id) {
+                if (!um[id]) return;
+                var A = up[id].p, sum = up[id].d + um[id].d;
+                if (!best || sum < best.sum || (sum === best.sum && Math.max(up[id].d, um[id].d) < best.mx)) best = { A: A, sum: sum, mx: Math.max(up[id].d, um[id].d) };
+            });
+            if (!best || best.A === p) return null;
+            var A = best.A;
+            var left = A === p ? [] : kinDown(up, A, p), right = A === root ? [] : kinDown(um, A, root);
+            var lp = left.length > 1 ? left[left.length - 2] : A;
+            return { split: true, top: A, left: left, right: right, term: kinTerm(um[A.id].d, up[A.id].d, p, root, lp, right) };
+        }
+        function kinInLaw(p, root) {                             // pokrewieństwo przez małżeństwo: mąż/żona, teść, szwagier, zięć…
+            var m = p.gender === "male", sps = F.partnersOf(root).filter(function (x) { return !x.living; });
+            function sibs(x) {
+                var o = [];
+                [x.father, x.mother].forEach(function (par) { if (par) par.kids.forEach(function (k) { if (k !== x && o.indexOf(k) < 0) o.push(k); }); });
+                return o;
+            }
+            if (sps.indexOf(p) >= 0) return m ? "Mąż" : "Żona";
+            for (var i = 0; i < sps.length; i++) {
+                var sp = sps[i];
+                if (sp.father === p || sp.mother === p) return m ? "Teść" : "Teściowa";
+                if (sibs(sp).indexOf(p) >= 0) return m ? "Szwagier" : "Szwagierka";
+            }
+            var br = sibs(root), j;
+            for (j = 0; j < br.length; j++) if (F.partnersOf(br[j]).indexOf(p) >= 0) return m ? "Szwagier" : "Szwagierka";
+            for (j = 0; j < root.kids.length; j++) {
+                var kp = F.partnersOf(root.kids[j]);
+                if (kp.indexOf(p) >= 0) return m ? "Zięć" : "Synowa";
+                for (var q = 0; q < kp.length; q++) if (kp[q].father === p || kp[q].mother === p) return m ? "Swat" : "Swatka";
+            }
+            return null;
+        }
+        function kinPath(p) {                                    // lista kroków od osoby p do osoby głównej: {p, word, edge}
+            var root = M.root;
+            if (!p || p === root || p.living) return null;
+            var route = null;
+            if (p.depth != null) {
+                (function dfs(n, path) {
+                    if (route || path.length > 40) return;
+                    if (n === p) { route = path.concat([n]); return; }
+                    if (n.depth == null || n.depth > p.depth) return;
+                    path.push(n);
+                    if (n.father) dfs(n.father, path);
+                    if (n.mother) dfs(n.mother, path);
+                    path.pop();
+                })(root, []);
+                if (route) {
+                    var out = [], n = route.length;
+                    for (var i = n - 1; i >= 0; i--) out.push({ p: route[i], word: ancWord(i, route[i].gender === "male") });
+                    return { anc: true, steps: out };
+                }
+            }
+            var common = kinCommon(p, root);
+            if (common) return common;
+            var prev = {}, queue = [root], seen = {};
+            seen[root.id] = 1;
+            while (queue.length && !prev[p.id]) {
+                var c = queue.shift(), nb = [];
+                if (c.father) nb.push([c.father, "p"]);
+                if (c.mother) nb.push([c.mother, "p"]);
+                c.kids.forEach(function (k) { nb.push([k, "k"]); });
+                F.partnersOf(c).forEach(function (o) { nb.push([o, "s"]); });
+                nb.forEach(function (e) {
+                    var o = e[0];
+                    if (!o || o.living || seen[o.id]) return;
+                    seen[o.id] = 1; prev[o.id] = { from: c, kind: e[1] }; queue.push(o);
+                });
+            }
+            if (!prev[p.id]) return null;
+            var chain = [], cur = p;
+            while (cur && cur !== root) { chain.push(cur); cur = prev[cur.id].from; }
+            chain.push(root);
+            var res = [];
+            for (var j = 0; j < chain.length; j++) {
+                var a = chain[j], b = chain[j + 1], edge = "";
+                if (b) {                                         // czym jest b dla a (idziemy od osoby ku „ja”)
+                    var kd = prev[a.id].kind, m = b.gender === "male";
+                    edge = kd === "p" ? (m ? "syn" : "córka") : kd === "k" ? (m ? "ojciec" : "matka") : (m ? "mąż" : "żona");
+                }
+                res.push({ p: a, word: j === chain.length - 1 ? "ja" : "", edge: edge });
+            }
+            return { anc: false, steps: res, term: kinInLaw(p, root) };
+        }
+        function openKin(pid) {
+            var p = M.byId[pid], r = kinCanShow() && kinPath(p);
+            if (!r) return;
+            var box = $("kinChain");
+            box.textContent = "";
+            $("kinTitle").textContent = "Pokrewieństwo: " + p.name;
+            $("kinSum").textContent = (r.term || M.relation(p)) + " – względem: " + M.root.name;
+            box.className = "kin-chain" + (r.split ? " split" : "");
+            if (r.split) { kinSplit(box, r, p); return kinShow(r, p); }
+            r.steps.forEach(function (st, i) {
+                if (i) box.appendChild(el("span", "kin-arr", "↓"));
+                var d = el("div", "kin-step" + (i === 0 ? " start" : "") + (i === r.steps.length - 1 ? " end" : ""));
+                var tc = colors(st.p);
+                if (tc.fill === "#2d3544") d.className += " dark";
+                d.style.setProperty("--kc", tc.stroke); d.style.setProperty("--kf", tc.fill); d.style.setProperty("--ks", tc.stripe);
+                var cap = r.anc ? st.word : (st.word || "");
+                if (cap) d.appendChild(el("small", null, cap));
+                d.appendChild(el("b", null, st.p.name));
+                if (!r.anc && i > 0 && r.steps[i - 1].edge) { var ec = el("small", null, r.steps[i - 1].edge + " (" + r.steps[i - 1].p.name.split(" ")[0] + ")"); ec.style.textTransform = "none"; d.appendChild(ec); }
+                if (i < r.steps.length - 1) d.addEventListener("click", function () { $("kinModal").hidden = true; select(st.p.id); });
+                box.appendChild(d);
+            });
+            kinShow(r, p);
+        }
+        function kinStep(person, cap, extra) {
+            var d = el("div", "kin-step" + (extra ? " " + extra : ""));
+            var tc = colors(person);
+            if (tc.fill === "#2d3544") d.className += " dark";
+            d.style.setProperty("--kc", tc.stroke); d.style.setProperty("--kf", tc.fill); d.style.setProperty("--ks", tc.stripe);
+            if (cap) d.appendChild(el("small", null, cap));
+            d.appendChild(el("b", null, person.name));
+            if (extra !== "end") d.addEventListener("click", function () { $("kinModal").hidden = true; select(person.id); });
+            return d;
+        }
+        function kinSplit(box, r, p) {                           // wspólny przodek u góry, dwie linie w dół: do osoby i do „ja”
+            var solo = !r.right.length;                          // osoba jest potomkiem „ja”: jedna linia w dół
+            var top = kinStep(r.top, solo ? "ja" : "wspólny przodek", solo ? "end" : ""); top.classList.add("kin-top"); box.appendChild(top);
+            var arms = el("div", "kin-arms"); box.appendChild(arms);
+            if (solo) arms.className = "kin-arms solo";
+            var cols = el("div", "kin-cols" + (solo ? " solo" : "")); box.appendChild(cols);
+            function col(list, endCap, endClass, title) {
+                var c = el("div", "kin-col");
+                c.appendChild(el("div", "kin-coltitle", title));
+                list.forEach(function (x, i) {
+                    if (i) c.appendChild(el("span", "kin-arr", "↓"));
+                    var last = i === list.length - 1;
+                    c.appendChild(kinStep(x, last ? endCap : "", last ? endClass : ""));
+                });
+                if (!list.length) c.appendChild(el("div", "kin-self", "(to ta sama osoba)"));
+                return c;
+            }
+            cols.appendChild(col(r.left, "wybrana osoba", "start", "Linia: " + p.name.split(" ")[0]));
+            if (!solo) cols.appendChild(col(r.right, "ja", "end", "Linia: ja"));
+        }
+        function kinShow(r, p) {
+            if (r.split) {
+                $("kinSum").textContent = r.term + " – wspólny przodek: " + r.top.name + " (względem: " + M.root.name + ")";
+                $("kinNote").textContent = "Dwie linie rodziny wychodzące od wspólnego przodka: jedna do wybranej osoby, druga do ciebie. Kliknij osobę, aby zobaczyć jej profil.";
+                $("kinModal").hidden = false;
+                return;
+            }
+            $("kinNote").textContent = r.anc ? "Linia przodków: od wybranej osoby, przez kolejne pokolenia, do ciebie. Kliknij osobę, aby zobaczyć jej profil." : "Najkrótsza ścieżka rodzinna łącząca wybraną osobę z tobą. Kliknij osobę, aby zobaczyć jej profil.";
+            $("kinModal").hidden = false;
+        }
+        $("kinClose").addEventListener("click", function () { $("kinModal").hidden = true; });
+        $("kinModal").addEventListener("click", function (e) { if (e.target === $("kinModal")) $("kinModal").hidden = true; });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("kinModal").hidden) $("kinModal").hidden = true; });
+        $("pRel").addEventListener("click", function () { if (this.classList.contains("kin-link") && state.selId) openKin(state.selId); });
+        $("pRel").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && this.classList.contains("kin-link")) { e.preventDefault(); this.click(); } });
+        $("meBtn").addEventListener("click", function () { openMe(null); });
+        $("meClose").addEventListener("click", closeMe);
+        $("meModal").addEventListener("click", function (e) { if (e.target === $("meModal")) closeMe(); });
+        $("meQ").addEventListener("input", function () { meRenderList(); });
+        $("meOk").addEventListener("click", function () { if (!mePick) return; var id = mePick; closeMe(); applyMe(id, $("meRem").checked); });
+        $("meReset").addEventListener("click", function () { closeMe(); applyMe(null, false); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("meModal").hidden) closeMe(); });
         function openUnlock() { TutejaLock.open(); }          // okienko na hasło i kłódka w nagłówku: odblokuj.js (wspólne dla wszystkich stron)
         function applySecret(sec) {                              // podmienia puste kafelki na pełne dane (tylko w pamięci strony)
             var ids = {};
@@ -2537,12 +2895,18 @@
             DATA = F.normalize(raw);
             unlocked = true;
             afterModelChange();
+            if (modelData() !== DATA) {                          // zapamiętana osoba: drzewo zaczyna się od jej przodków
+                state.hist = []; state.ped = null; state.view = "pedigree"; state.branch = null;
+                showPedigree();
+            }
             syncLockBtn();
+            if (state.selId && M.byId[state.selId]) fillPanel(M.byId[state.selId]);
         }
         function syncLockBtn() {
             var b = $("unlockBtn");
             b.hidden = !LOCKED;
             TutejaLock.setUnlocked(unlocked);
+            syncMeBtn();
             if (!LOCKED) return;
             b.classList.toggle("on", unlocked);
             b.textContent = unlocked ? "🔓 Dane rodziny odblokowane · zablokuj" : "🔒 Odblokuj dane rodziny";
@@ -2553,13 +2917,13 @@
 
         /* ---------- kolory kafelków ---------- */
         function colors(p) {
-            if (p === M.root) return { fill: "#2d3544", stroke: "#2d3544", stripe: "#9aa3b2" };
+            if (p.id === M.homeId) return { fill: "#2d3544", stroke: "#2d3544", stripe: "#9aa3b2" };
             if (p.living) return { fill: "#f4f5f7", stroke: "#b4bcc8", stripe: "#cfd4dc" };      // neutralny kafelek „Osoba żyjąca”
             if (p.t == null) return { fill: "#f1f3f5", stroke: "#aab2bf", stripe: "#aab2bf" };
             var h = Math.round(F.hueAt(p.t));
             return { fill: "hsl(" + h + ",82%,95%)", stroke: "hsl(" + h + ",85%,52%)", stripe: "hsl(" + h + ",85%,52%)" };
         }
-        function chipColor(p) { return p === M.root ? "#2d3544" : (p.t == null ? "#aab2bf" : "hsl(" + Math.round(F.hueAt(p.t)) + ",85%,52%)"); }
+        function chipColor(p) { return p.id === M.homeId ? "#2d3544" : (p.t == null ? "#aab2bf" : "hsl(" + Math.round(F.hueAt(p.t)) + ",85%,52%)"); }
         function softColor(p, l) { return p.t == null ? "#e4e7ec" : "hsl(" + Math.round(F.hueAt(p.t)) + ",90%," + l + "%)"; }
 
         function wrapName(n) {
@@ -2584,7 +2948,7 @@
         }
 
         function drawTile(parent, t) {
-            var p = t.p, me = p === M.root, w = t.w;
+            var p = t.p, me = p.id === M.homeId, w = t.w;
             var g = S("g", {
                 "class": "node" + (me ? " me" : "") + (state.selId === p.id ? " sel" : ""),
                 tabindex: 0, role: "button", "data-id": p.id,
@@ -2695,6 +3059,19 @@
                 S("circle", { r: 11 }, g);
                 S("text", { "text-anchor": "middle", y: 5 }, g).textContent = "+";
             });
+            if (br) L.tiles.forEach(function (t) {                  // „+”: osoba z rodzicami spoza tego widoku (np. małżonek) – kliknięcie pokazuje gałąź jej rodziców
+                var p = t.p;
+                if (p.living || !(p.father || p.mother) || !(t.spouse || t.depth === 0)) return;
+                if ((p.father && state.shown[p.father.id]) || (p.mother && state.shown[p.mother.id])) return;
+                var ex = hz ? (L.olderRight ? t.x + t.w + 17 : t.x - 17) : t.x + t.w / 2, ey = hz ? t.y + TH / 2 : t.y - 14;
+                var g = S("g", {
+                    "class": "expand", tabindex: 0, role: "button", "data-up": p.id,
+                    transform: "translate(" + ex + "," + ey + ")", "aria-label": "Pokaż rodzinę: " + p.name
+                }, nodesG);
+                S("title", {}, g).textContent = "Pokaż rodzinę osoby: " + p.name + " (rodzice, rodzeństwo i wszyscy potomkowie)";
+                S("circle", { r: 11 }, g);
+                S("text", { "text-anchor": "middle", y: 5 }, g).textContent = "+";
+            });
             applySearchMarks();
             applyScale();
         }
@@ -2704,15 +3081,101 @@
             svg.setAttribute("height", Math.round(state.L.H * state.scale));
         }
 
+        /* ---------- przewijanie: wyśrodkowanie osoby z płynnym przejściem ---------- */
+        var pad = { l: 0, r: 0, t: 0, b: 0, pg: 0 }, anim = null;
+        var inner = document.createElement("div"), treeFrame = document.querySelector(".tree-frame");
+        inner.id = "treeInner"; wrap.insertBefore(inner, svg); inner.appendChild(svg);
+        var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function applyPad() { inner.style.padding = pad.t + "px " + pad.r + "px " + pad.b + "px " + pad.l + "px"; treeFrame.style.marginBottom = pad.pg ? pad.pg + "px" : ""; }
+        function resetPad() { pad.l = pad.r = pad.t = pad.b = pad.pg = 0; applyPad(); }
+        function jumpTo(y) { try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); } }   // bez wbudowanego smooth, który walczyłby z naszą animacją
+        function stopAnim() { if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
+        function pageScrolls() { return TREE_ONLY && !isFull() && wrap.scrollHeight <= wrap.clientHeight + 1; }   // ramka się nie przewija – przewija się strona
+        function svgOff() {                                        // położenie rysunku względem początku przewijanej zawartości
+            var a = svg.getBoundingClientRect(), b = wrap.getBoundingClientRect();
+            return { x: a.left - b.left - wrap.clientLeft + wrap.scrollLeft, y: a.top - b.top - wrap.clientTop + wrap.scrollTop };
+        }
+        function tileView(t) {                                     // środek kafelka we współrzędnych okna przeglądarki
+            var r = svg.getBoundingClientRect();
+            return { x: r.left + (t.x + t.w / 2) * state.scale, y: r.top + (t.y + TH / 2) * state.scale };
+        }
+        function roomX(target) {                                   // dokłada pustego miejsca, gdy kafelka nie da się wyśrodkować przy krawędzi
+            if (target < 0) { var d = -target; pad.l += d; applyPad(); wrap.scrollLeft += d; return 0; }
+            var max = wrap.scrollWidth - wrap.clientWidth;
+            if (target > max) { pad.r += target - max; applyPad(); }
+            return target;
+        }
+        function roomY(target) {
+            if (target < 0) { var d = -target; pad.t += d; applyPad(); wrap.scrollTop += d; return 0; }
+            var max = wrap.scrollHeight - wrap.clientHeight;
+            if (target > max) { pad.b += target - max; applyPad(); }
+            return target;
+        }
+        function scrollGlide(left, top, pageY, smooth) {
+            stopAnim();
+            var l0 = wrap.scrollLeft, t0 = wrap.scrollTop, p0 = window.pageYOffset;
+            if (!smooth || reduceMotion || (Math.abs(left - l0) < 2 && Math.abs(top - t0) < 2 && (pageY == null || Math.abs(pageY - p0) < 2))) {
+                wrap.scrollLeft = left; wrap.scrollTop = top; if (pageY != null) jumpTo(pageY);
+                return;
+            }
+            var t1 = null, dur = Math.min(700, 320 + Math.hypot(left - l0, top - t0, pageY == null ? 0 : pageY - p0) * 0.12);
+            function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+            anim = { raf: 0 };
+            function step(ts) {
+                if (!anim) return;
+                if (t1 == null) t1 = ts;
+                var k = Math.min(1, (ts - t1) / dur), e = ease(k);
+                wrap.scrollLeft = l0 + (left - l0) * e; wrap.scrollTop = t0 + (top - t0) * e;
+                if (pageY != null) jumpTo(p0 + (pageY - p0) * e);
+                if (k < 1) anim.raf = requestAnimationFrame(step); else anim = null;
+            }
+            anim.raf = requestAnimationFrame(step);
+        }
+        function centerOn(pid, smooth) {
+            var t = tileFor(pid);
+            if (!t) return;
+            var v = tileView(t), wr = wrap.getBoundingClientRect(), ps = pageScrolls();
+            var tx = wr.left + wrap.clientWidth / 2, ty = ps ? (window.innerHeight + 56) / 2 : wr.top + wrap.clientHeight / 2;
+            var left = roomX(wrap.scrollLeft + (v.x - tx)), top = wrap.scrollTop, pageY = null;
+            if (ps) {
+                pageY = Math.max(0, window.pageYOffset + (v.y - ty));
+                var maxPage = document.documentElement.scrollHeight - window.innerHeight;
+                if (pageY > maxPage) { pad.pg += pageY - maxPage; applyPad(); }      // przy końcu strony dokładamy puste miejsce, żeby dało się wyśrodkować
+            }
+            else top = roomY(wrap.scrollTop + (v.y - ty));
+            scrollGlide(left, top, pageY, smooth);
+        }
+        function snapshot(pid) {                                   // gdzie na ekranie stoi kafelek teraz (przed zmianą układu)
+            var t = state.L ? tileFor(pid) : null;
+            return t ? tileView(t) : null;
+        }
+        function placeAt(pid, old) {                               // po zmianie układu: kafelek zostaje tam, gdzie był na ekranie
+            var t = tileFor(pid);
+            if (!t || !old) return false;
+            var v = tileView(t), dx = v.x - old.x, dy = v.y - old.y;
+            wrap.scrollLeft = roomX(wrap.scrollLeft + dx);
+            if (pageScrolls()) jumpTo(Math.max(0, window.pageYOffset + dy));
+            else wrap.scrollTop = roomY(wrap.scrollTop + dy);
+            return true;
+        }
+        function fadeIn() { svg.classList.remove("relayout"); void svg.getBoundingClientRect(); svg.classList.add("relayout"); }
+        function settle(pid, old, relayout, quiet) {               // po przerysowaniu: płynnie przesuń kafelek na środek
+            if (relayout) fadeIn();
+            var t = tileFor(pid);
+            if (!t) return;
+            if (old && placeAt(pid, old)) { if (!quiet) centerOn(pid, true); }
+            else if (!quiet) centerOn(pid, false);
+        }
+
         function setScale(s) {
             s = Math.max(0.25, Math.min(1.6, s));
-            var L = state.L;
-            var fx = (wrap.scrollLeft + wrap.clientWidth / 2) / (L.W * state.scale);
-            var fy = (wrap.scrollTop + wrap.clientHeight / 2) / (L.H * state.scale);
+            var L = state.L, o = svgOff();
+            var fx = (wrap.scrollLeft + wrap.clientWidth / 2 - o.x) / (L.W * state.scale);
+            var fy = (wrap.scrollTop + wrap.clientHeight / 2 - o.y) / (L.H * state.scale);
             state.scale = s;
             applyScale();
-            wrap.scrollLeft = fx * L.W * s - wrap.clientWidth / 2;
-            wrap.scrollTop = fy * L.H * s - wrap.clientHeight / 2;
+            wrap.scrollLeft = o.x + fx * L.W * s - wrap.clientWidth / 2;
+            wrap.scrollTop = o.y + fy * L.H * s - wrap.clientHeight / 2;
         }
 
         function tileFor(pid) {
@@ -2724,23 +3187,10 @@
             return best;
         }
 
-        function centerOn(pid, smooth) {
-            var t = tileFor(pid);
-            if (!t) return;
-            wrap.scrollTo({
-                left: Math.max(0, (t.x + t.w / 2) * state.scale - wrap.clientWidth / 2),
-                top: Math.max(0, (t.y + TH / 2) * state.scale - wrap.clientHeight / 2),
-                behavior: smooth ? "smooth" : "auto"
-            });
-            if (TREE_ONLY && !isFull() && wrap.scrollHeight <= wrap.clientHeight + 1) {   // ramka nie przewija się w pionie – przewija się strona
-                var y = wrap.getBoundingClientRect().top + window.pageYOffset + (t.y + TH / 2) * state.scale - window.innerHeight / 2;
-                window.scrollTo({ top: Math.max(0, y), behavior: smooth ? "smooth" : "auto" });
-            }
-        }
-
         /* widok startowy: drzewo – Igor na dole, gałąź – początek gałęzi na górze */
         function startView() {
             var L = state.L;
+            stopAnim(); resetPad();
             if (L.orient === "h") {                              // układ poziomy: całość mieści się w ramce, widok od strony Igora (lub początku gałęzi)
                 state.scale = Math.max(0.75, Math.min(1, (wrap.clientWidth - 2) / L.W));       // czytelny rozmiar; wysokość drzewa przewija strona
                 applyScale();
@@ -2762,6 +3212,7 @@
 
         function fit() {
             var L = state.L;
+            stopAnim(); resetPad();
             if (TREE_ONLY && !isFull()) {                        // strona drzewa przewija się w dół – dopasowanie tylko do szerokości
                 state.scale = Math.max(0.2, Math.min(1, (wrap.clientWidth - 2) / L.W));
                 applyScale(); wrap.scrollTo(0, 0); return;
@@ -2791,6 +3242,7 @@
             $("pedTools").hidden = br;
             $("branchBar").hidden = !br;
             $("zMe").textContent = br ? "Początek" : M.root.name.split(" ")[0];
+            $("bkBack").hidden = !state.hist.length;
             var hzT = state.orient === "h", rt = state.olderRight;
             $("treeHint").textContent = hzT
                 ? (br ? "Widok gałęzi: wybrana osoba po " + (rt ? "prawej" : "lewej") + ", jej dzieci i kolejne pokolenia po " + (rt ? "lewej" : "prawej") + ". Kliknij inną osobę, aby zobaczyć jej profil."
@@ -2813,6 +3265,14 @@
             }
         }
 
+        function pushHist() {                                    // zapamiętuje poprzedni widok, żeby „↶ Wróć” mogło do niego wrócić
+            var top = state.hist[state.hist.length - 1];
+            var cur = { view: state.view, branch: state.branch, foc: state.selId };
+            if (top && top.view === cur.view && top.branch === cur.branch) return;
+            state.hist.push(cur);
+            if (state.hist.length > 30) state.hist.shift();
+        }
+        function savePed() { if (state.view === "pedigree") state.ped = { left: wrap.scrollLeft, top: wrap.scrollTop, scale: state.scale, pad: [pad.l, pad.r, pad.t, pad.b, pad.pg] }; }
         function showPedigree(keepSel) {
             state.view = "pedigree";
             state.branch = null;
@@ -2820,18 +3280,41 @@
             syncToolbar();
             if (state.ped) {
                 state.scale = state.ped.scale; applyScale();
+                pad.l = state.ped.pad[0]; pad.r = state.ped.pad[1]; pad.t = state.ped.pad[2]; pad.b = state.ped.pad[3]; pad.pg = state.ped.pad[4] || 0; applyPad();
                 wrap.scrollTo(state.ped.left, state.ped.top);
             } else startView();
+            fadeIn();
             if (keepSel && state.selId) { /* podświetlenie jest już narysowane */ }
         }
 
         function showBranch(pid) {
-            if (state.view === "pedigree") state.ped = { left: wrap.scrollLeft, top: wrap.scrollTop, scale: state.scale };
+            savePed();
             state.view = "branch";
             state.branch = pid;
             render();
             syncToolbar();
             startView();
+        }
+
+        /* duży „+”: przejście do rodziny osoby (jej rodzice, rodzeństwo i wszyscy potomkowie) – kafelek osoby płynnie sunie na środek */
+        function goToFamilyOf(pid) {
+            var p = M.byId[pid], root = p && (p.father || p.mother);
+            if (!root) return;
+            pushHist(); savePed();
+            var old = snapshot(pid);
+            state.view = "branch"; state.branch = root.id;
+            render();
+            syncToolbar();
+            settle(pid, old, true);
+            pulseNode(pid);
+        }
+        function goBack() {
+            var h = state.hist.pop();
+            if (!h) return;
+            var old = snapshot(h.foc || h.branch);
+            if (h.view === "branch" && M.byId[h.branch]) { state.view = "branch"; state.branch = h.branch; render(); syncToolbar(); settle(h.foc || h.branch, old, true); }
+            else showPedigree();
+            syncToolbar();
         }
 
         /* ---------- panel profilu ---------- */
@@ -2944,7 +3427,8 @@
             });
         }
         function fillPanel(p) {
-            var me = p === M.root;
+            var me = p.id === M.homeId;
+            syncMeBtn();
             $("panelTop").style.borderTopColor = me ? "#2d3544" : softColor(p, 50);
             var av = $("pAvatar");
             var parts = p.name.replace(/^(Dr|Prof\.)\s+/, "").split(/\s+/);
@@ -2960,6 +3444,15 @@
                 top.style.backgroundImage = "none";
             }
             $("pRel").textContent = M.relation(p);
+            (function () {                                       // stopień pokrewieństwa klikalny tylko po odblokowaniu danych
+                var r = $("pRel"), kp = kinCanShow() ? kinPath(p) : null, ok = !!kp;
+                r.classList.toggle("kin-link", ok);
+                if (ok) {
+                    var lab = kp.term || M.relation(p);              // np. „Siostra”, „Kuzyn 2 st.”, „Szwagier”
+                    r.textContent = lab + " ›"; r.setAttribute("role", "button"); r.tabIndex = 0; r.title = "Pokaż schemat pokrewieństwa";
+                }
+                else { r.removeAttribute("role"); r.removeAttribute("tabindex"); r.removeAttribute("title"); }
+            })();
             $("pName").textContent = p.name;
 
             var dl = $("pFacts");
@@ -3023,18 +3516,19 @@
             panel.setAttribute("aria-hidden", "false");
             document.body.classList.add("panel-open");
 
-            var rootChanged = false;
+            var rootChanged = false, old = snapshot(p.id);
             if (!opts.stay) {
                 if (state.view === "pedigree") {
-                    state.ped = { left: wrap.scrollLeft, top: wrap.scrollTop, scale: state.scale };
+                    pushHist(); savePed();
                     state.view = "branch"; state.branch = p.id; rootChanged = true;
                 } else if (!state.shown[p.id]) {
+                    pushHist();
                     state.branch = p.id; rootChanged = true;
                 }
             }
             render();
             syncToolbar();
-            if (rootChanged) startView(); else centerOn(p.id, false);
+            settle(p.id, old, rootChanged, opts.noCenter);
             if (opts.bio) showBio(true); else renderBottom();
             updateBackdrop();
         }
@@ -3058,18 +3552,20 @@
         function expandFrom(key) {
             var n = state.L.byKey[key];
             if (!n) return;
-            var sx = n.x * state.scale - wrap.scrollLeft, sy = n.y * state.scale - wrap.scrollTop;
+            var sx = n.x * state.scale - wrap.scrollLeft, sy = n.y * state.scale - wrap.scrollTop, o0 = svgOff();
             state.gen = Math.max(state.gen, n.depth + 1);
             $("genSel").value = String(state.gen);
             render();
             var n2 = state.L.byKey[key];
             if (n2) {
-                wrap.scrollLeft = n2.x * state.scale - sx;
-                wrap.scrollTop = n2.y * state.scale - sy;
+                wrap.scrollLeft = o0.x + n2.x * state.scale - sx;
+                wrap.scrollTop = o0.y + n2.y * state.scale - sy;
             }
         }
 
         function handleActivate(target) {
+            var up = target.closest("[data-up]");
+            if (up) { goToFamilyOf(Number(up.getAttribute("data-up"))); return true; }
             var ex = target.closest("[data-expand]");
             if (ex) { expandFrom(ex.getAttribute("data-expand")); return true; }
             var bd = target.closest("[data-badge]");
@@ -3086,6 +3582,7 @@
 
         var drag = null;
         wrap.addEventListener("pointerdown", function (e) {
+            stopAnim();
             if (e.pointerType !== "mouse" || e.button !== 0) return;
             drag = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop, moved: false };
         });
@@ -3103,6 +3600,7 @@
         wrap.addEventListener("pointerup", endDrag);
         wrap.addEventListener("pointercancel", endDrag);
         wrap.addEventListener("wheel", function (e) {
+            stopAnim();
             if (!e.ctrlKey) return;
             e.preventDefault();
             setScale(state.scale * (e.deltaY < 0 ? 1.1 : 0.9));
@@ -3125,7 +3623,8 @@
             syncToolbar();
             startView();
         });
-        $("bkAll").addEventListener("click", function () { showPedigree(true); });
+        $("bkAll").addEventListener("click", function () { state.hist = []; showPedigree(true); });
+        $("bkBack").addEventListener("click", goBack);
         $("bkUp").addEventListener("click", function () {
             var r = M.byId[state.branch];
             var up = r && (r.father || r.mother);
@@ -3444,8 +3943,8 @@
             else {
                 var parts = p.name.replace(/^(Dr|Prof\.)\s+/, "").split(/\s+/);
                 av.textContent = (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : "")).toUpperCase();
-                av.style.background = p === M.root ? "#2d3544" : (p.t == null ? "#e4e7ec" : softColor(p, 90));
-                av.style.color = p === M.root ? "#fff" : "#232a36";
+                av.style.background = p.id === M.homeId ? "#2d3544" : (p.t == null ? "#e4e7ec" : softColor(p, 90));
+                av.style.color = p.id === M.homeId ? "#fff" : "#232a36";
             }
             card.appendChild(av);
             card.appendChild(el("div", "bd-name", p.name));
@@ -3828,8 +4327,8 @@
                         av.style.backgroundImage = 'url("' + p.photo.replace(/"/g, "%22") + '")';
                     } else {
                         av.textContent = initialsOf(p.name);
-                        av.style.background = p === M.root ? "#2d3544" : (p.t == null ? "#e4e7ec" : softColor(p, 90));
-                        av.style.color = p === M.root ? "#fff" : "#232a36";
+                        av.style.background = p.id === M.homeId ? "#2d3544" : (p.t == null ? "#e4e7ec" : softColor(p, 90));
+                        av.style.color = p.id === M.homeId ? "#fff" : "#232a36";
                     }
                     var t = el("div", "sr-t");
                     var nm = el("span", "sr-n");
@@ -3948,7 +4447,7 @@
         function showFamilyBranch(id) {                       // cała rodzina: gałąź (potomkowie) najstarszego przodka z tym nazwiskiem
             var p = M.byId[id];
             if (!p) return;
-            if (state.view === "pedigree") state.ped = { left: wrap.scrollLeft, top: wrap.scrollTop, scale: state.scale };
+            savePed();
             state.view = "branch"; state.branch = p.id;
             select(p.id, { stay: true });
             var L = state.L;
@@ -3978,7 +4477,7 @@
         function updateAdminBar() { $("abDirty").hidden = !(admin && dirty()); }
 
         function afterModelChange() {
-            M = F.buildModel(DATA);
+            M = F.buildModel(modelData());
             fillGenSelect();
             clearSearch();
             renderBioStrip();
@@ -3987,6 +4486,7 @@
             renderBirthdays();
             if (state.selId && !M.byId[state.selId]) closePanel();
             if (state.view === "branch" && !M.byId[state.branch]) { state.view = "pedigree"; state.branch = null; }
+            state.hist = state.hist.filter(function (h) { return !h.branch || M.byId[h.branch]; });
             render();
             syncToolbar();
             if (state.selId && M.byId[state.selId]) { fillPanel(M.byId[state.selId]); renderBottom(); }
@@ -5221,8 +5721,8 @@
             } else {                                         // osoba spoza linii przodków: gałąź najbliższego przodka
                 var a = p, guard = 0;
                 while (a && a.depth == null && guard++ < 60) a = a.father || a.mother;
-                select((a || p).id);
-                if (a && a !== p) select(p.id, { stay: true });
+                if (a && a !== p) { select(a.id, { noCenter: true }); select(p.id, { stay: true }); }
+                else select(p.id);
             }
             pulseNode(p.id);
         }
