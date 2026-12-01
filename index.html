@@ -3087,10 +3087,10 @@
         inner.id = "treeInner"; wrap.insertBefore(inner, svg); inner.appendChild(svg);
         var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         function applyPad() { inner.style.padding = pad.t + "px " + pad.r + "px " + pad.b + "px " + pad.l + "px"; treeFrame.style.marginBottom = pad.pg ? pad.pg + "px" : ""; }
-        function resetPad() { pad.l = pad.r = pad.t = pad.b = pad.pg = 0; applyPad(); }
+        function resetPad() { pad.l = pad.r = pad.t = pad.b = pad.pg = 0; applyPad(); wrap.style.height = ""; }
         function jumpTo(y) { try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); } }   // bez wbudowanego smooth, który walczyłby z naszą animacją
         function stopAnim() { if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
-        function pageScrolls() { return TREE_ONLY && !isFull() && wrap.scrollHeight <= wrap.clientHeight + 1; }   // ramka się nie przewija – przewija się strona
+        function pageScrolls() { return TREE_ONLY && !isFull() && !wrap.style.height && wrap.scrollHeight <= wrap.clientHeight + 1; }   // ramka się nie przewija – przewija się strona
         function svgOff() {                                        // położenie rysunku względem początku przewijanej zawartości
             var a = svg.getBoundingClientRect(), b = wrap.getBoundingClientRect();
             return { x: a.left - b.left - wrap.clientLeft + wrap.scrollLeft, y: a.top - b.top - wrap.clientTop + wrap.scrollTop };
@@ -3107,7 +3107,7 @@
         }
         function roomY(target) {
             if (target < 0) { var d = -target; pad.t += d; applyPad(); wrap.scrollTop += d; return 0; }
-            var max = wrap.scrollHeight - wrap.clientHeight;
+            var max = inner.offsetHeight - wrap.clientHeight;
             if (target > max) { pad.b += target - max; applyPad(); }
             return target;
         }
@@ -3246,10 +3246,10 @@
             var hzT = state.orient === "h", rt = state.olderRight;
             $("treeHint").textContent = hzT
                 ? (br ? "Widok gałęzi: wybrana osoba po " + (rt ? "prawej" : "lewej") + ", jej dzieci i kolejne pokolenia po " + (rt ? "lewej" : "prawej") + ". Kliknij inną osobę, aby zobaczyć jej profil."
-                      : "Igor stoi po " + (rt ? "lewej" : "prawej") + " stronie, jego przodkowie – coraz starsi – po " + (rt ? "prawej" : "lewej") + ". Ctrl + kółko myszy powiększa widok.")
+                      : "Igor stoi po " + (rt ? "lewej" : "prawej") + " stronie, jego przodkowie – coraz starsi – po " + (rt ? "prawej" : "lewej") + ". Kółko myszy przybliża i oddala widok w miejscu kursora, a przeciągnięcie przesuwa drzewo.")
                 : br
                 ? "Widok gałęzi: wybrana osoba na górze, jej dzieci, wnuki i kolejne pokolenia niżej. Kliknij inną osobę, aby zobaczyć jej profil."
-                : "Najstarsze pokolenia są u góry, Igor na dole. Ctrl + kółko myszy powiększa widok.";
+                : "Najstarsze pokolenia są u góry, Igor na dole. Kółko myszy przybliża i oddala widok w miejscu kursora, a przeciągnięcie przesuwa drzewo.";
             if (TREE_ONLY) {
                 $("oriBtn").textContent = hzT ? "↕ Układ pionowy" : "↔ Układ poziomy";
                 $("dirBtn").hidden = !hzT;
@@ -3599,11 +3599,34 @@
         function endDrag() { drag = null; wrap.classList.remove("dragging"); }
         wrap.addEventListener("pointerup", endDrag);
         wrap.addEventListener("pointercancel", endDrag);
+        /* przybliżanie samym kółkiem myszy – dokładnie w miejscu kursora (z Shift kółko przewija jak zwykle) */
+        function zoomAt(factor, cx, cy) {
+            var s = Math.max(0.25, Math.min(1.6, state.scale * factor));
+            if (Math.abs(s - state.scale) < 0.0005) return;
+            if (!isFull() && !wrap.style.height) {                    // ramka dostaje stałą wysokość na czas przybliżania – inaczej cała strona „skacze”
+                var top0 = Math.max(0, wrap.getBoundingClientRect().top);
+                wrap.style.height = (TREE_ONLY ? Math.max(320, window.innerHeight - top0 - 12)
+                    : Math.max(wrap.clientHeight, Math.min(700, Math.round(window.innerHeight * 0.72)))) + "px";
+            }
+            var r = svg.getBoundingClientRect(), px = (cx - r.left) / state.scale, py = (cy - r.top) / state.scale;
+            state.scale = s;
+            applyScale();
+            var r2 = svg.getBoundingClientRect();
+            var dx = (r2.left + px * s) - cx, dy = (r2.top + py * s) - cy;
+            wrap.scrollLeft = roomX(wrap.scrollLeft + dx);
+            if (pageScrolls()) {                                  // widok samego drzewa: przewija się strona
+                var want = window.pageYOffset + dy, maxPage = document.documentElement.scrollHeight - window.innerHeight;
+                if (want < 0) { pad.t += -want; applyPad(); want = 0; }       // nie da się przewinąć wyżej – dokładamy puste miejsce nad drzewem
+                if (want > maxPage) { pad.pg += want - maxPage; applyPad(); }
+                jumpTo(want);
+            } else wrap.scrollTop = roomY(wrap.scrollTop + dy);
+        }
         wrap.addEventListener("wheel", function (e) {
             stopAnim();
-            if (!e.ctrlKey) return;
+            if (e.shiftKey && !e.ctrlKey) return;
             e.preventDefault();
-            setScale(state.scale * (e.deltaY < 0 ? 1.1 : 0.9));
+            var d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY;
+            zoomAt(Math.exp(-Math.max(-120, Math.min(120, d)) * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY);
         }, { passive: false });
 
         $("zIn").addEventListener("click", function () { setScale(state.scale * 1.2); });
