@@ -201,6 +201,12 @@
             cursor: grab;
         }
         #treeWrap.dragging { cursor: grabbing; user-select: none; }
+        #treeWrap { scrollbar-width: none; -ms-overflow-style: none; }
+        #treeWrap::-webkit-scrollbar { display: none; width: 0; height: 0; }
+        #treeWrap, #treeWrap * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* w drzewie nie zaznaczamy tekstu (w profilu osoby – można) */
+        #treeSvg text { pointer-events: none; }
+        #treeWrap.zoom-on { box-shadow: inset 0 0 0 2px rgba(79, 140, 255, 0.35); border-radius: 10px; }
+        body.tree-only #treeWrap.zoom-on, body.tree-full #treeWrap.zoom-on { box-shadow: none; }
         #treeInner { box-sizing: content-box; width: max-content; min-width: 100%; }
         #treeSvg { display: block; margin: 0 auto; }
         #treeSvg.relayout { animation: relayoutIn 0.4s ease-out; }
@@ -1033,7 +1039,8 @@
             <summary><span class="howto-q">?</span> Jak korzystać z drzewa?</summary>
             <p class="howto-lead">Na dole drzewa stoi Igor, a nad nim jego rodzice, dziadkowie i pradziadkowie. Oto jak z niego korzystać:</p>
             <ul class="howto">
-                <li><b>Zobacz osobę:</b> kliknij jej kafelek. Po prawej otworzy się opis (daty, miejsca, biografia), a drzewo pokaże jej dzieci i wnuki.</li>
+                <li><b>Zobacz osobę:</b> kliknij jej kafelek. Po prawej otworzy się opis (daty, miejsca, biografia), a drzewo zostaje, jak było.</li>
+                <li><b>Rodzina i potomkowie:</b> kliknij szary znaczek przy kafelku (np. „+9” albo „▼ 2”) – drzewo pokaże gałąź tej rodziny: dzieci, wnuki i kolejne pokolenia.</li>
                 <li><b>Starsze pokolenia:</b> kliknij małe kółko z plusem <span class="howto-plus">+</span> nad kafelkiem – pojawią się rodzice tej osoby. Możesz też wybrać liczbę pokoleń z listy „Pokolenia”.</li>
                 <li><b>Rodzina męża lub żony:</b> w widoku gałęzi przy osobie, której rodzice nie są pokazani (np. przy małżonku), jest kółko z plusem <span class="howto-plus">+</span>. Kliknij je, a drzewo płynnie przejdzie do rodziny tej osoby – jej rodziców, rodzeństwa i wszystkich potomków. Przycisk „↶ Wróć” cofa do poprzedniego widoku.</li>
                 <li><b>Szukanie:</b> wpisz imię lub nazwisko w polu „Szukaj osoby w drzewie” i wybierz osobę z listy.</li>
@@ -2258,7 +2265,7 @@
             }
 
             /* ---------- UKŁAD 2: gałąź osoby – potomkowie w dół ---------- */
-            function layoutBranch(M, rootP) {
+            function layoutBranch(M, rootP, lim) {
                 var out = { tiles: [], links: [], marr: [], badges: [], expands: [], byKey: {}, W: 0, H: 0, rootCx: 0, rootY: PADT, count: 0 };
                 var maxDepth = 0, counter = 0;
 
@@ -2279,7 +2286,7 @@
                         u.tiles.push(p);
                         if (u.g0.partner) u.tiles.push(u.g0.partner);
                     }
-                    if (!stack[p.id] && depth < 40) {
+                    if (!stack[p.id] && depth < (lim == null ? 40 : lim)) {
                         stack[p.id] = 1;
                         [u.g0, u.g1].forEach(function (g) {
                             if (g) g.un.kids.forEach(function (k) { g.kids.push(unit(k, depth + 1, stack)); });
@@ -2351,6 +2358,70 @@
                 return out;
             }
 
+
+            /* ---------- rodzina osoby głównej (małżonek, dzieci, wnuki) doklejona do widoku przodków ---------- */
+            function shiftD(d, dx, dy) {
+                return d.replace(/([MHVLQ])([^MHVLQ]*)/g, function (_, c, rest) {
+                    var n = rest.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+                    n = n.map(function (v, i) { return c === "H" ? v + dx : c === "V" ? v + dy : v + (i % 2 ? dy : dx); });
+                    return c + n.join(" ");
+                });
+            }
+            function shiftLayout(L, dx, dy) {
+                if (!dx && !dy) return;
+                L.tiles.forEach(function (t) { t.x += dx; t.y += dy; });
+                L.links.forEach(function (l) { l.d = shiftD(l.d, dx, dy); });
+                L.marr.forEach(function (m) {
+                    if (m.x1 != null) { m.x1 += dx; m.x2 += dx; }
+                    if (m.cx != null) m.cx += dx;
+                    if (m.y != null) m.y += dy;
+                    if (m.d) m.d = shiftD(m.d, dx, dy);
+                });
+                L.badges.forEach(function (b) { b.x += dx; b.y += dy; });
+                L.expands.forEach(function (e) { e.x += dx; e.y += dy; });
+                Object.keys(L.byKey).forEach(function (k) { var n = L.byKey[k]; if (n && n.x != null) { n.x += dx; n.y += dy; } });
+                L.rootCx += dx; L.rootY += dy; if (L.rootCy != null) L.rootCy += dy;
+            }
+            function addFamily(L, M, hz, olderRight) {             // widok przodków + małżonek, dzieci i wnuki osoby głównej
+                var rootP = M.root;
+                if (!rootP.kids.length && !rootP.unions.some(function (u) { return u.a && u.b; })) return L;
+                var B = hz ? layoutBranchH(M, rootP, olderRight, 2) : layoutBranch(M, rootP, 2);
+                var rt = B.tiles.filter(function (t) { return t.p === rootP && !t.spouse; })[0];
+                var pt = L.tiles.filter(function (t) { return t.key === "R"; })[0];
+                if (!rt || !pt) return L;
+                var dx = hz ? pt.x - rt.x : (pt.x + pt.w / 2) - (rt.x + rt.w / 2);
+                var dy = hz ? (pt.y + TH / 2) - (rt.y + TH / 2) : pt.y - rt.y;
+                L.badges = L.badges.filter(function (b) { return String(b.text).charAt(0) !== "▼"; });   // zamiast znaczka „▼ dzieci” pokazujemy samą rodzinę
+                var mx = 0, my = 0;
+                B.tiles.forEach(function (t) {
+                    if (t === rt) return;
+                    var nt = { p: t.p, x: t.x + dx, y: t.y + dy, w: t.w, key: "F" + t.key, depth: 100 + t.depth, spouse: t.spouse, fam: true };
+                    L.tiles.push(nt);
+                    if (!t.spouse && t.depth === 2 && t.p.kids.length) {          // wnuki mają własne dzieci: znaczek „▼ n” prowadzi do gałęzi
+                        L.badges.push(hz
+                            ? { x: olderRight ? nt.x - 26 : nt.x + nt.w + 26, y: nt.y + TH / 2, text: "▼ " + t.p.kids.length, title: "Dzieci: " + t.p.kids.length + " – kliknij, aby zobaczyć gałąź", pid: t.p.id }
+                            : { x: nt.x + nt.w / 2, y: nt.y + TH + 12, text: "▼ " + t.p.kids.length, title: "Dzieci: " + t.p.kids.length + " – kliknij, aby zobaczyć gałąź", pid: t.p.id });
+                    }
+                });
+                B.links.forEach(function (l) { L.links.push({ d: shiftD(l.d, dx, dy), color: l.color }); });
+                B.marr.forEach(function (m) {
+                    var c = {}; for (var k in m) c[k] = m[k];
+                    if (c.x1 != null) { c.x1 += dx; c.x2 += dx; }
+                    if (c.cx != null) c.cx += dx;
+                    if (c.y != null) c.y += dy;
+                    if (c.d) c.d = shiftD(c.d, dx, dy);
+                    L.marr.push(c);
+                });
+                B.badges.forEach(function (b) { L.badges.push({ x: b.x + dx, y: b.y + dy, text: b.text, title: b.title, pid: b.pid }); });
+                var minX = 1e9, minY = 1e9, maxX = 0, maxY = 0;
+                L.tiles.forEach(function (t) { minX = Math.min(minX, t.x); minY = Math.min(minY, t.y); maxX = Math.max(maxX, t.x + t.w); maxY = Math.max(maxY, t.y + TH); });
+                var sx = Math.max(0, 40 - minX), sy = Math.max(0, PADT - minY);
+                shiftLayout(L, sx, sy);
+                L.W = Math.max(L.W + sx, maxX + sx + 40);
+                L.H = Math.max(L.H + sy, maxY + sy + (hz ? PAD : 40));
+                L.hasFam = true;
+                return L;
+            }
 
             /* ---------- UKŁADY POZIOME (strona „Drzewo genealogiczne”): pokolenia w kolumnach, osoby jedna pod drugą ---------- */
             var HG = 72;                       // odstęp poziomy między pokoleniami (kolumnami)
@@ -2439,7 +2510,7 @@
                 return out;
             }
 
-            function layoutBranchH(M, rootP, olderRight) {
+            function layoutBranchH(M, rootP, olderRight, lim) {
                 var out = { orient: "h", olderRight: olderRight, tiles: [], links: [], marr: [], badges: [], expands: [], byKey: {}, W: 0, H: 0, rootCx: 0, rootCy: 0, rootY: PADT, count: 0 };
                 var maxDepth = 0, counter = 0, GGv = 26;
                 function unit(p, depth, stack) {
@@ -2449,7 +2520,7 @@
                     u.g0 = mk(p.unions[0]); u.g1 = mk(p.unions[1]);
                     if (!u.g1) { var g = u.g0; u.tiles = (g && g.un.a && g.un.b) ? [g.un.a, g.un.b] : [p]; }
                     else { if (u.g1.partner) u.tiles.push(u.g1.partner); u.tiles.push(p); if (u.g0.partner) u.tiles.push(u.g0.partner); }
-                    if (!stack[p.id] && depth < 40) {
+                    if (!stack[p.id] && depth < (lim == null ? 40 : lim)) {
                         stack[p.id] = 1;
                         [u.g0, u.g1].forEach(function (g) { if (g) g.un.kids.forEach(function (k) { g.kids.push(unit(k, depth + 1, stack)); }); });
                         delete stack[p.id];
@@ -2508,7 +2579,7 @@
 
             return {
                 TW: TW, TH: TH, PH: PH, U: U, tw: tw,
-                layoutPedigreeH: layoutPedigreeH, layoutBranchH: layoutBranchH,
+                layoutPedigreeH: layoutPedigreeH, layoutBranchH: layoutBranchH, addFamily: addFamily,
                 buildSeed: buildSeed, normalize: normalize, buildModel: buildModel,
                 driveFolderId: driveFolderId, driveFileId: driveFileId, safeFolderUrl: safeFolderUrl, safeUrl: safeUrl,
                 layoutPedigree: layoutPedigree, layoutBranch: layoutBranch,
@@ -2900,7 +2971,8 @@
                 showPedigree();
             }
             syncLockBtn();
-            if (state.selId && M.byId[state.selId]) fillPanel(M.byId[state.selId]);
+            if (pendingPoint != null && M.byId[pendingPoint]) pointToPerson(pendingPoint);     // link „Wskaż osobę w drzewie” – po zmianie osoby głównej wskaż ją ponownie
+            else if (state.selId && M.byId[state.selId]) fillPanel(M.byId[state.selId]);
         }
         function syncLockBtn() {
             var b = $("unlockBtn");
@@ -3013,6 +3085,7 @@
             var hz = state.orient === "h", br = state.view === "branch";
             var L = br ? (hz ? F.layoutBranchH(M, M.byId[state.branch], state.olderRight) : F.layoutBranch(M, M.byId[state.branch]))
                        : (hz ? F.layoutPedigreeH(M, state.gen, state.olderRight) : F.layoutPedigree(M, state.gen));
+            if (!br && M.homeId !== M.root.id) L = F.addFamily(L, M, hz, state.olderRight);       // wybrana osoba: pokaż też jej małżonka, dzieci i wnuki
             state.L = L;
             state.shown = {};
             L.tiles.forEach(function (t) { state.shown[t.p.id] = true; });
@@ -3167,8 +3240,12 @@
             else if (!quiet) centerOn(pid, false);
         }
 
+        function minScale() {                                    // nie oddalamy w nieskończoność: cały obecny widok ma zostać czytelny (ok. 60% skali „Całość”)
+            var L = state.L, fw = (wrap.clientWidth || 800) / L.W, fh = Math.max(wrap.clientHeight || 500, 420) / L.H;
+            return Math.max(0.1, Math.min(0.6, Math.min(fw, fh) * 0.6));
+        }
         function setScale(s) {
-            s = Math.max(0.25, Math.min(1.6, s));
+            s = Math.max(minScale(), Math.min(1.6, s));
             var L = state.L, o = svgOff();
             var fx = (wrap.scrollLeft + wrap.clientWidth / 2 - o.x) / (L.W * state.scale);
             var fy = (wrap.scrollTop + wrap.clientHeight / 2 - o.y) / (L.H * state.scale);
@@ -3195,7 +3272,7 @@
                 state.scale = Math.max(0.75, Math.min(1, (wrap.clientWidth - 2) / L.W));       // czytelny rozmiar; wysokość drzewa przewija strona
                 applyScale();
                 var rootRight = state.view === "pedigree" ? !L.olderRight : L.olderRight;
-                wrap.scrollTo({ left: rootRight ? L.W * state.scale : 0, top: Math.max(0, L.rootCy * state.scale - wrap.clientHeight / 2) });
+                wrap.scrollTo({ left: L.hasFam ? Math.max(0, L.rootCx * state.scale - wrap.clientWidth / 2) : rootRight ? L.W * state.scale : 0, top: Math.max(0, L.rootCy * state.scale - wrap.clientHeight / 2) });
                 return;
             }
             state.scale = Math.max(state.view === "pedigree" ? 0.4 : 0.7, Math.min(1, (wrap.clientWidth - 2) / L.W));   // całe drzewo mieści się w ramce
@@ -3203,7 +3280,7 @@
             if (state.view === "pedigree") {
                 wrap.scrollTo({
                     left: Math.max(0, L.rootCx * state.scale - wrap.clientWidth / 2),
-                    top: Math.max(0, L.H * state.scale)
+                    top: L.hasFam ? Math.max(0, (L.rootY + TH + 60) * state.scale - wrap.clientHeight) : Math.max(0, L.H * state.scale)
                 });
             } else {
                 wrap.scrollTo({ left: Math.max(0, L.rootCx * state.scale - wrap.clientWidth / 2), top: 0 });
@@ -3241,15 +3318,15 @@
             var br = state.view === "branch";
             $("pedTools").hidden = br;
             $("branchBar").hidden = !br;
-            $("zMe").textContent = br ? "Początek" : M.root.name.split(" ")[0];
+            $("zMe").textContent = M.root.name.split(" ")[0];
             $("bkBack").hidden = !state.hist.length;
             var hzT = state.orient === "h", rt = state.olderRight;
             $("treeHint").textContent = hzT
                 ? (br ? "Widok gałęzi: wybrana osoba po " + (rt ? "prawej" : "lewej") + ", jej dzieci i kolejne pokolenia po " + (rt ? "lewej" : "prawej") + ". Kliknij inną osobę, aby zobaczyć jej profil."
-                      : "Igor stoi po " + (rt ? "lewej" : "prawej") + " stronie, jego przodkowie – coraz starsi – po " + (rt ? "prawej" : "lewej") + ". Kółko myszy przybliża i oddala widok w miejscu kursora, a przeciągnięcie przesuwa drzewo.")
+                      : "Igor stoi po " + (rt ? "lewej" : "prawej") + " stronie, jego przodkowie – coraz starsi – po " + (rt ? "prawej" : "lewej") + ". Kółko myszy przybliża i oddala widok w miejscu kursora (na stronie głównej najpierw kliknij w drzewo), a przeciągnięcie przesuwa drzewo.")
                 : br
                 ? "Widok gałęzi: wybrana osoba na górze, jej dzieci, wnuki i kolejne pokolenia niżej. Kliknij inną osobę, aby zobaczyć jej profil."
-                : "Najstarsze pokolenia są u góry, Igor na dole. Kółko myszy przybliża i oddala widok w miejscu kursora, a przeciągnięcie przesuwa drzewo.";
+                : "Najstarsze pokolenia są u góry, Igor na dole. Kółko myszy przybliża i oddala widok w miejscu kursora (na stronie głównej najpierw kliknij w drzewo), a przeciągnięcie przesuwa drzewo.";
             if (TREE_ONLY) {
                 $("oriBtn").textContent = hzT ? "↕ Układ pionowy" : "↔ Układ poziomy";
                 $("dirBtn").hidden = !hzT;
@@ -3571,7 +3648,7 @@
             var bd = target.closest("[data-badge]");
             if (bd) { select(Number(bd.getAttribute("data-badge"))); return true; }
             var n = target.closest(".node");
-            if (n) { select(Number(n.getAttribute("data-id"))); return true; }
+            if (n) { select(Number(n.getAttribute("data-id")), { stay: true }); return true; }   // kliknięcie kafelka tylko zaznacza osobę i otwiera opis – gałąź rodziny otwiera dopiero szary znaczek („+9”, „▼ 2”)
             return false;
         }
         svg.addEventListener("click", function (e) { handleActivate(e.target); });
@@ -3601,7 +3678,7 @@
         wrap.addEventListener("pointercancel", endDrag);
         /* przybliżanie samym kółkiem myszy – dokładnie w miejscu kursora (z Shift kółko przewija jak zwykle) */
         function zoomAt(factor, cx, cy) {
-            var s = Math.max(0.25, Math.min(1.6, state.scale * factor));
+            var s = Math.max(minScale(), Math.min(1.6, state.scale * factor));
             if (Math.abs(s - state.scale) < 0.0005) return;
             if (!isFull() && !wrap.style.height) {                    // ramka dostaje stałą wysokość na czas przybliżania – inaczej cała strona „skacze”
                 var top0 = Math.max(0, wrap.getBoundingClientRect().top);
@@ -3621,7 +3698,15 @@
                 jumpTo(want);
             } else wrap.scrollTop = roomY(wrap.scrollTop + dy);
         }
+        /* na stronie głównej kółko przybliża dopiero po kliknięciu w drzewo – żeby przewijając stronę nie wpaść przypadkiem w zoom */
+        var zoomOn = false;
+        function setZoomOn(v) { zoomOn = v; wrap.classList.toggle("zoom-on", v); }
+        function zoomFree() { return TREE_ONLY || isFull() || zoomOn; }
+        wrap.addEventListener("pointerdown", function () { setZoomOn(true); });
+        wrap.addEventListener("mouseleave", function () { setZoomOn(false); });
+        document.addEventListener("pointerdown", function (e) { if (!wrap.contains(e.target)) setZoomOn(false); });
         wrap.addEventListener("wheel", function (e) {
+            if (!e.ctrlKey && !zoomFree()) return;                // zwykłe przewijanie strony
             stopAnim();
             if (e.shiftKey && !e.ctrlKey) return;
             e.preventDefault();
@@ -3636,8 +3721,12 @@
         $("oriBtn").addEventListener("click", function () { state.orient = state.orient === "h" ? "v" : "h"; lsSet("tuteja_tree_orient", state.orient); applyOrient(); });
         $("dirBtn").addEventListener("click", function () { state.olderRight = !state.olderRight; lsSet("tuteja_tree_dir", state.olderRight ? "r" : "l"); applyOrient(); });
         $("zMe").addEventListener("click", function () {
-            if (state.view === "pedigree") startView();
-            else centerOn(state.branch, true);
+            var id = M.root.id;                                  // płynnie naprowadza na osobę główną i podświetla ją na chwilę
+            if (state.view === "branch" && !state.shown[id]) {   // osoby głównej nie ma w tej gałęzi – dopiero wtedy wracamy do drzewa przodków
+                state.hist = []; showPedigree();
+            }
+            centerOn(id, true);
+            pulseNode(id);
         });
         $("genSel").addEventListener("change", function () {
             state.gen = Number(this.value);
@@ -5733,13 +5822,14 @@
                 setTimeout(function () { n.setAttribute("class", n.getAttribute("class").replace(" pulse", "")); }, 3000);
             });
         }
+        var pendingPoint = null;                              // osoba do wskazania po odblokowaniu danych (widok i osoba główna zmieniają się dopiero wtedy)
         function pointToPerson(id) {
             var p = M.byId[id];
             if (!p) return;
             document.getElementById("drzewo").scrollIntoView();
-            if (p.depth != null) {                           // przodek: pokazujemy w widoku całego drzewa
+            if (p.depth != null || (state.view === "pedigree" && state.shown[p.id])) {     // przodek (lub rodzina osoby głównej): pokazujemy w widoku całego drzewa
                 if (state.view !== "pedigree") showPedigree();
-                if (p.depth > state.gen) { state.gen = p.depth; $("genSel").value = String(state.gen); }
+                if (p.depth != null && p.depth > state.gen) { state.gen = p.depth; $("genSel").value = String(state.gen); }
                 select(p.id, { stay: true });
             } else {                                         // osoba spoza linii przodków: gałąź najbliższego przodka
                 var a = p, guard = 0;
@@ -5767,8 +5857,9 @@
         syncToolbar();
         startView();
         updateAdminBar();
-        TutejaLock.restore().then(function (sec) { if (sec) applySecret(sec); });   // zapamiętane odblokowanie (po przejściu z innej strony)
         var wanted = /[?&]osoba=(\d+)/.exec(location.search);
+        if (wanted) pendingPoint = Number(wanted[1]);
+        TutejaLock.restore().then(function (sec) { if (sec) applySecret(sec); pendingPoint = null; });   // zapamiętane odblokowanie (po przejściu z innej strony)
         if (wanted) {
             try { history.replaceState(null, "", location.pathname + "#drzewo"); } catch (e) {}
             pointToPerson(Number(wanted[1]));
