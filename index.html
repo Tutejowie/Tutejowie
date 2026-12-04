@@ -977,6 +977,13 @@
         .crop-side .prev-tile { width: 64px; height: 64px; border-radius: 50%; }
         .crop-side .prev-card { width: 96px; height: 120px; border-radius: 8px; }
         @media (max-width: 640px) { .crop-layout { grid-template-columns: 1fr; } }
+        .cb { position: relative; }
+        .cb-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 2px 0 0; padding: 0; list-style: none; max-height: 14rem; overflow-y: auto; background: #fff; border: 1px solid #cfd4dc; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.15); font: 0.9rem sans-serif; }
+        .cb-list li { padding: 0.4rem 0.6rem; cursor: pointer; }
+        .cb-list li.on, .cb-list li:hover { background: #eef2f7; }
+        .cb-list .cb-none { color: var(--muted); font-style: italic; }
+        .cb-list .cb-empty { color: var(--muted); cursor: default; }
+        .cb.dis .cb-in { opacity: .5; }
         .linkbtn { background: none; border: none; padding: 0.25rem 0; margin-top: 0.2rem; font: 0.82rem sans-serif; color: var(--accent); cursor: pointer; text-decoration: underline; }
         .linkbtn:hover { color: var(--accent-dark); }
         .newp { margin-top: 0.4rem; padding: 0.6rem; background: #f8f9fa; border: 1px dashed #cfd4dc; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
@@ -1057,6 +1064,8 @@
                 <button type="button" class="sbtn" id="abList">Lista osób</button>
                 <button type="button" class="sbtn" id="abGallery">Galeria</button>
                 <button type="button" class="sbtn" id="abDiff" title="Pokazuje, co masz w panelu administratora, a czego brakuje w opublikowanym pliku dane.js">Porównaj z opublikowaną</button>
+                <button type="button" class="sbtn" id="abLink" hidden title="Wybierz swój plik dane-pelne.js – każda zmiana zapisze się w nim sama (Chrome / Edge)">Połącz z plikiem dane-pelne.js</button>
+                <span class="dirty fsok" id="abLinkSt" hidden></span>
                 <button type="button" class="sbtn" id="abExport">Eksportuj dane (dane.js)</button>
                 <button type="button" class="sbtn" id="abExit">Wyjdź z trybu</button>
                 <span class="dirty" id="abDirty" hidden>● zmiany nie są jeszcze wyeksportowane</span>
@@ -1544,6 +1553,10 @@
                                 <input type="text" id="fDeathPlace" maxlength="120">
                             </div>
                         </div>
+                        <div class="fld full">
+                            <label for="fDeathCause">Przyczyna śmierci</label>
+                            <input type="text" id="fDeathCause" maxlength="200" placeholder="np. choroba, wypadek, wojna…">
+                        </div>
                         <div class="fld">
                             <label for="fFather">Ojciec</label>
                             <select id="fFather"></select>
@@ -1798,7 +1811,7 @@
                     var x = src.x;
                     var rec = {
                         id: ++nid, name: src.name, gender: gender, b: src.b, d: src.d,
-                        place: x.place || "", deathPlace: "", maiden: x.maiden || "", photo: x.photo || "", bio: x.bio || "", pdf: x.pdf || "", fid: null, mid: null
+                        place: x.place || "", deathPlace: "", deathCause: "", maiden: x.maiden || "", photo: x.photo || "", bio: x.bio || "", pdf: x.pdf || "", fid: null, mid: null
                     };
                     people.push(rec);
                     var f = src.par[0] ? make(src.par[0], "male") : null;
@@ -1922,7 +1935,7 @@
                             living: r.living === true,                 // pusty kafelek „Osoba żyjąca” (dane zaszyfrowane)
                             gender: r.gender === "female" ? "female" : "male",
                             b: clean(r.b, 40) || null, d: clean(r.d, 40) || null,
-                            place: clean(r.place, 120), deathPlace: clean(r.deathPlace, 120), maiden: clean(r.maiden, 80), photo: safePhoto(r.photo),
+                            place: clean(r.place, 120), deathPlace: clean(r.deathPlace, 120), deathCause: clean(r.deathCause, 200), maiden: clean(r.maiden, 80), photo: safePhoto(r.photo),
                             bio: clean(r.bio, 2000), pdf: safePdf(r.pdf),
                             gal: (Array.isArray(r.gal) ? r.gal : []).map(function (k) { return clean(k, 300); }).filter(function (k, i, a) { return k && a.indexOf(k) === i; }).slice(0, 3),
                             fid: parseInt(r.fid, 10) || null, mid: parseInt(r.mid, 10) || null
@@ -1973,7 +1986,7 @@
                 data.people.forEach(function (r) {
                     var p = {
                         id: r.id, name: r.name, living: !!r.living, gender: r.gender, b: r.b, d: r.d, place: r.place,
-                        maiden: r.maiden || "", photo: r.photo || "", deathPlace: r.deathPlace || "", bio: r.bio, pdf: r.pdf, gal: r.gal || [], fid: r.fid, mid: r.mid,
+                        maiden: r.maiden || "", photo: r.photo || "", deathPlace: r.deathPlace || "", deathCause: r.deathCause || "", bio: r.bio, pdf: r.pdf, gal: r.gal || [], fid: r.fid, mid: r.mid,
                         father: null, mother: null, unions: [], kids: [], parentUnion: null,
                         t: null, depth: null, inlaw: false
                     };
@@ -3552,6 +3565,7 @@
                 });
             } else row("Data ślubu", "—");
             row("Data śmierci", F.fmt(p.d), p.deathPlace || "");
+            if (p.deathCause) row("Przyczyna śmierci", p.deathCause, "");
 
             $("pBio").textContent = p.bio || "";
             renderPanelGallery(p);
@@ -4615,7 +4629,106 @@
             if (!lsGet(LS_BASE)) lsSet(LS_BASE, pubHash());
             lsSet(LS_DIRTY, "1");
             afterModelChange();
+            fileSaveSoon();
         }
+
+        /* ---- automatyczny zapis do lokalnego pliku dane-pelne.js (File System Access API; tylko Chrome/Edge) ---- */
+        var fh = null, fhTimer = 0, fhBusy = false, fhAgain = false;
+        var FH_KEY = "tuteja_fh|" + LS_SUF;
+        function idb(fn) {
+            return new Promise(function (ok, no) {
+                var rq = indexedDB.open("tuteja_fs", 1);
+                rq.onupgradeneeded = function () { rq.result.createObjectStore("h"); };
+                rq.onerror = function () { no(rq.error); };
+                rq.onsuccess = function () {
+                    var tx, r; try { tx = rq.result.transaction("h", "readwrite"); r = fn(tx.objectStore("h")); } catch (e) { no(e); return; }
+                    tx.oncomplete = function () { ok(r && r.result); };
+                    tx.onerror = function () { no(tx.error); };
+                };
+            });
+        }
+        function fhStatus(t, bad) {
+            var e = $("abLinkSt");
+            e.hidden = !t; e.textContent = t || "";
+            e.style.color = bad ? "#b3261e" : "#1b6e3a";
+        }
+        function fhLabel() {
+            $("abLink").textContent = fh ? "Plik: " + fh.name + " ✕ odłącz" : "Połącz z plikiem dane-pelne.js";
+        }
+        function fileBody() {
+            return "/* Dane drzewa genealogicznego (pełne, jawne – NIE wrzucaj na GitHuba) – zapis automatyczny: " + new Date().toLocaleString("pl-PL") + " */\n" +
+                "window.FAMILY_DATA = " + JSON.stringify(DATA, null, 1) + ";\n";
+        }
+        function fileSaveSoon() {
+            if (!fh || !admin) return;
+            clearTimeout(fhTimer);
+            fhTimer = setTimeout(fileSave, 500);
+        }
+        function fileSave() {
+            if (!fh) return;
+            if (LOCKED && !unlocked) { fhStatus("⚠ odblokuj dane rodziny – zapis do pliku wstrzymany", true); return; }
+            if (fhBusy) { fhAgain = true; return; }
+            fhBusy = true;
+            var body = fileBody();
+            fh.queryPermission({ mode: "readwrite" }).then(function (p) {
+                if (p !== "granted") throw new Error("perm");
+                return fh.createWritable();
+            }).then(function (w) {
+                return w.write(body).then(function () { return w.close(); });
+            }).then(function () {
+                fhStatus("✓ zapisano w " + fh.name + " " + new Date().toLocaleTimeString("pl-PL"));
+            }).catch(function (e) {
+                fhStatus(e && e.message === "perm" ? "⚠ kliknij przycisk pliku, by wznowić zapis" : "⚠ nie udało się zapisać pliku", true);
+            }).then(function () {
+                fhBusy = false;
+                if (fhAgain) { fhAgain = false; fileSave(); }
+            });
+        }
+        function fileLink() {
+            if (fh) {
+                if (!confirm("Odłączyć plik " + fh.name + "? Zmiany przestaną się zapisywać automatycznie.")) return;
+                fh = null; idb(function (s) { return s.delete(FH_KEY); }).catch(function () {});
+                fhLabel(); fhStatus(""); return;
+            }
+            window.showOpenFilePicker({ types: [{ description: "dane-pelne.js", accept: { "text/javascript": [".js"] } }] }).then(function (hs) {
+                var h = hs[0];
+                return h.requestPermission({ mode: "readwrite" }).then(function (p) {
+                    if (p !== "granted") throw new Error("deny");
+                    return h.getFile();
+                }).then(function (f) { return f.text(); }).then(function (txt) {
+                    var d = null;
+                    if (txt.trim()) {
+                        try { var a = txt.indexOf("{"), b = txt.lastIndexOf("}"); d = F.normalize(JSON.parse(txt.slice(a, b + 1))); } catch (e) { d = null; }
+                        if (!d) { alert("Ten plik nie wygląda na dane drzewa (dane-pelne.js). Nic nie zmieniono."); return; }
+                        if (d.locked) { alert("To plik zaszyfrowany (dane.js). Wybierz pełny, jawny plik dane-pelne.js."); return; }
+                        if (!confirm("Wczytać dane z pliku " + h.name + " (" + d.people.length + " osób)?\n\nOK – panel przejmie dane z tego pliku (zmiany robocze z przeglądarki zostaną zastąpione), a dalsze zmiany będą zapisywać się w nim automatycznie.\nAnuluj – nic nie zmieniaj.")) return;
+                        DATA = d;
+                    } else if (!confirm("Plik jest pusty. Zapisać w nim bieżące dane (" + DATA.people.length + " osób)?")) return;
+                    fh = h;
+                    idb(function (s) { return s.put(h, FH_KEY); }).catch(function () {});
+                    fhLabel();
+                    commit();
+                    fileSave();
+                });
+            }).catch(function (e) { if (e && e.name !== "AbortError" && e.message !== "deny") alert("Nie udało się połączyć z plikiem."); });
+        }
+        function fileRestore() {
+            if (!window.showOpenFilePicker || !window.indexedDB) return;
+            $("abLink").hidden = false;
+            idb(function (s) { return s.get(FH_KEY); }).then(function (h) {
+                if (!h) return;
+                fh = h; fhLabel();
+                return h.queryPermission({ mode: "readwrite" }).then(function (p) {
+                    if (p === "granted") fhStatus("✓ połączono z " + h.name);
+                    else fhStatus("⚠ kliknij tu, by wznowić zapis do " + h.name, true);
+                });
+            }).catch(function () {});
+        }
+        $("abLinkSt").addEventListener("click", function () {
+            if (!fh) return;
+            fh.requestPermission({ mode: "readwrite" }).then(function (p) { if (p === "granted") fileSave(); });
+        });
+        $("abLinkSt").style.cursor = "pointer";
 
         function enterAdmin() {
             admin = true;
@@ -4637,7 +4750,7 @@
             admin = false;
             lsSet(LS_ADMIN, "0");
             document.body.classList.remove("admin");
-            closeModal();
+            closeModal(true);
             DATA = pickData(false);
             afterModelChange();
         }
@@ -4670,7 +4783,24 @@
         }
 
         function openModal() { modal.hidden = false; }
-        function closeModal() { modal.hidden = true; }
+        function formSnap() {
+            var f = $("admForm");
+            if (!f || f.hidden) return "";
+            var v = [];
+            Array.prototype.forEach.call(f.querySelectorAll("input,select,textarea"), function (x) {
+                if (x.type === "file" || x.classList.contains("cb-in")) return;
+                v.push(x.type === "checkbox" || x.type === "radio" ? (x.checked ? 1 : 0) : x.value);
+            });
+            Array.prototype.forEach.call(f.querySelectorAll("[data-remove]"), function () { v.push("rm"); });
+            v.push(form.photo, form.gal.join(","));
+            return v.join("\u0001");
+        }
+        var formBase = "";
+        function formDirty() { return !$("admForm").hidden && !modal.hidden && formSnap() !== formBase; }
+        function closeModal(force) {
+            if (force !== true && formDirty() && !confirm("Masz niezapisane zmiany w formularzu osoby.\n\nZamknąć bez zapisywania? Zmiany zostaną utracone.")) return;
+            modal.hidden = true;
+        }
         function showList() {
             $("admForm").hidden = true;
             $("admPhoto").hidden = true;
@@ -4691,7 +4821,64 @@
                 sel.appendChild(op);
             });
             sel.value = selectedId ? String(selectedId) : "";
+            if (sel._cb) sel._cb._sync();
         }
+
+        function plNorm(t) {
+            t = String(t).toLowerCase().replace(/\u0142/g, "l");
+            return t.normalize ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t;
+        }
+        function makeCombo(sel) {
+            var wrap = el("div", "cb");
+            var inp = document.createElement("input");
+            inp.type = "text"; inp.className = "cb-in"; inp.autocomplete = "off";
+            inp.placeholder = "Wpisz imię lub nazwisko…";
+            var ul = el("ul", "cb-list"); ul.hidden = true;
+            sel.parentNode.insertBefore(wrap, sel);
+            wrap.appendChild(inp); wrap.appendChild(ul); wrap.appendChild(sel);
+            sel.style.display = "none";
+            var act = -1, items = [];
+            function label() { var o = sel.options[sel.selectedIndex]; return o && o.value ? o.textContent : ""; }
+            function sync() { inp.value = label(); inp.disabled = sel.disabled; wrap.classList.toggle("dis", sel.disabled); }
+            function close() { ul.hidden = true; wrap.classList.remove("open"); act = -1; }
+            function pick(v) { sel.value = v; sync(); close(); }
+            function build() {
+                var q = plNorm(inp.value.trim()), n = 0;
+                ul.innerHTML = ""; items = [];
+                var parts = q.split(/\s+/).filter(Boolean);
+                var none = el("li", "cb-none", sel.options[0].textContent);
+                none.addEventListener("mousedown", function (e) { e.preventDefault(); pick(""); });
+                ul.appendChild(none); items.push(none); none._v = "";
+                for (var i = 1; i < sel.options.length && n < 12; i++) {
+                    var o = sel.options[i], t = plNorm(o.textContent);
+                    var ws = t.split(/[^a-z0-9]+/);
+                    if (parts.every(function (w) { return ws.some(function (x) { return x.indexOf(w) === 0; }); })) {
+                        var li = el("li", null, o.textContent); li._v = o.value;
+                        (function (v) { li.addEventListener("mousedown", function (e) { e.preventDefault(); pick(v); }); })(o.value);
+                        ul.appendChild(li); items.push(li); n++;
+                    }
+                }
+                if (!n && q) { var e0 = el("li", "cb-empty", "Brak wyników"); ul.appendChild(e0); }
+                act = n && q ? 1 : -1;
+                mark();
+                ul.hidden = false; wrap.classList.add("open");
+            }
+            function mark() { items.forEach(function (li, i) { li.classList.toggle("on", i === act); }); if (items[act] && items[act].scrollIntoView) { var li = items[act]; if (li.offsetTop < ul.scrollTop) ul.scrollTop = li.offsetTop; else if (li.offsetTop + li.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = li.offsetTop + li.offsetHeight - ul.clientHeight; } }
+            inp.addEventListener("focus", function () { inp.select(); build(); });
+            inp.addEventListener("input", build);
+            inp.addEventListener("keydown", function (e) {
+                if (e.key === "ArrowDown") { e.preventDefault(); if (ul.hidden) build(); else { act = Math.min(items.length - 1, act + 1); mark(); } }
+                else if (e.key === "ArrowUp") { e.preventDefault(); act = Math.max(0, act - 1); mark(); }
+                else if (e.key === "Enter") { if (!ul.hidden) { e.preventDefault(); if (items[act]) pick(items[act]._v); else if (!inp.value.trim()) pick(""); } }
+                else if (e.key === "Escape") { if (!ul.hidden) { e.preventDefault(); e.stopPropagation(); sync(); close(); } }
+                else if (e.key === "Tab") { if (!ul.hidden && items[act] && inp.value.trim()) pick(items[act]._v); }
+            });
+            inp.addEventListener("blur", function () { setTimeout(function () { if (!inp.value.trim()) sel.value = ""; sync(); close(); }, 0); });
+            inp._sync = sync;
+            sel._cb = { _sync: sync };
+            sync();
+        }
+        ["fFather", "fMother", "fSpouse"].forEach(function (id) { makeCombo($(id)); });
 
         function renderGalPick(rec) {
             var box = $("fGalPick"), info = $("fGalInfo");
@@ -4757,6 +4944,7 @@
             $("fWedding").value = "";
             $("fWeddingPlace").value = "";
             $("fDeathPlace").value = rec ? (rec.deathPlace || "") : "";
+            $("fDeathCause").value = rec ? (rec.deathCause || "") : "";
 
             var box = $("fMarriagesBox"), mr = $("fMarriages");
             mr.innerHTML = "";
@@ -4789,6 +4977,8 @@
             $("admTabs").hidden = true;
             $("admForm").hidden = false;
             openModal();
+            Array.prototype.forEach.call(document.querySelectorAll("#admForm .cb-in"), function (i) { i._sync && i._sync(); });
+            formBase = formSnap();
             $("fName").focus();
         }
 
@@ -4827,6 +5017,7 @@
             rec.gender = gender;
             rec.place = $("fPlace").value.trim().slice(0, 120);
             rec.deathPlace = $("fDeathPlace").value.trim().slice(0, 120);
+            rec.deathCause = $("fDeathCause").value.trim().slice(0, 200);
             rec.maiden = gender === "female" ? $("fMaiden").value.trim().slice(0, 80) : "";
             rec.photo = form.photo || "";
             rec.b = $("fBorn").value.trim().slice(0, 40) || null;
@@ -4848,7 +5039,7 @@
                 var r = {
                     id: DATA.nextId++, name: name.slice(0, 120), gender: gen,
                     b: born.slice(0, 40) || null, d: died.slice(0, 40) || null,
-                    place: "", deathPlace: "", maiden: gen === "female" ? maiden.slice(0, 80) : "", photo: "", bio: "", pdf: "", fid: null, mid: null
+                    place: "", deathPlace: "", deathCause: "", maiden: gen === "female" ? maiden.slice(0, 80) : "", photo: "", bio: "", pdf: "", fid: null, mid: null
                 };
                 DATA.people.push(r);
                 return r.id;
@@ -4875,7 +5066,7 @@
             var ctx = form.ctx, fromProfile = form.fromProfile, mode = form.mode;
             commit();
             if (fromProfile) {
-                closeModal();
+                closeModal(true);
                 select(ctx || rec.id);
             } else if (mode === "add") {
                 showList();
@@ -4936,6 +5127,8 @@
         $("abAdd").addEventListener("click", function () { openForm({}); });
         $("abList").addEventListener("click", showList);
         $("abExport").addEventListener("click", exportData);
+        $("abLink").addEventListener("click", fileLink);
+        fileRestore();
         $("abDiff").addEventListener("click", function () {      // czego brakuje na stronie publicznej (dane.js na serwerze), a jest w panelu administratora
             var pub = window.FAMILY_DATA && window.FAMILY_DATA.people;
             if (!pub) { alert("Na serwerze nie ma pliku dane.js – strona publiczna korzysta z danych wbudowanych."); return; }
@@ -4960,8 +5153,8 @@
             alert(lines.join("\n"));
         });
         $("abExit").addEventListener("click", exitAdmin);
-        $("admClose").addEventListener("click", closeModal);
-        modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+        $("admClose").addEventListener("click", function () { closeModal(); });
+        modal.addEventListener("click", function (e) { if (e.target === modal && $("admForm").hidden) closeModal(); });
         $("admNew").addEventListener("click", function () { openForm({}); });
         $("admExport").addEventListener("click", exportData);
         $("admImport").addEventListener("click", function () { $("admFile").click(); });
@@ -4981,7 +5174,8 @@
         });
         $("admSearch").addEventListener("input", refreshList);
         $("fCancel").addEventListener("click", function () {
-            if (form.fromProfile) closeModal(); else showList();
+            if (formDirty() && !confirm("Odrzucić niezapisane zmiany?")) return;
+            if (form.fromProfile) closeModal(true); else showList();
         });
         $("fDiedUnk").addEventListener("change", function () {
             $("fDied").disabled = this.checked;
@@ -4995,6 +5189,7 @@
         function setNewParent(role, on) {                    // role: "Father" | "Mother"
             $("fNew" + role + "Box").hidden = !on;
             $("f" + role).disabled = on;
+            if ($("f" + role)._cb) $("f" + role)._cb._sync();
             $("fNew" + role + "Btn").textContent = on
                 ? "× Nie dodawaj nowej osoby"
                 : (role === "Father" ? "+ Dodaj nowego ojca" : "+ Dodaj nową matkę");
@@ -5804,7 +5999,7 @@
             if (!$("peBig").hidden) { closeBig(); return; }
             if (!lbBox.hidden) { lbClose(); return; }
             if (!cropBox.hidden) { closeCrop(); return; }
-            if (!modal.hidden) { closeModal(); return; }
+            if (!modal.hidden) { if (document.querySelector("#admForm .cb.open")) return; closeModal(); return; }
             if (panel.classList.contains("open")) {
                 if (state.bio) showBio(false); else closePanel();
                 return;
