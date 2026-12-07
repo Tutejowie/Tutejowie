@@ -709,6 +709,9 @@
         .panel.wide { width: min(940px, 100vw); }
 
         .panel-top { position: relative; padding: 1.5rem 1.5rem 1.1rem; border-top: 8px solid #ccc; border-bottom: 1px solid var(--line); }
+        .pshare { position: absolute; bottom: 1.2rem; right: 1.5rem; z-index: 3; padding: 0.3rem 0.7rem; border: 1px solid #cfd4dc; border-radius: 999px; background: rgba(255,255,255,.94); color: var(--ink); font: 600 0.78rem sans-serif; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+        #pName { padding-right: 8.5rem; }
+        .pshare:hover { background: #fff; border-color: var(--ink); }
         .panel-x {
             position: absolute;
             top: 0.7rem;
@@ -1017,6 +1020,7 @@
             label.chk { display: flex; align-items: center; gap: .45rem; margin-top: .45rem; font-size: .85rem; font-weight: 400; cursor: pointer; text-transform: none; letter-spacing: 0; }
         label.chk input { width: auto; margin: 0; }
     </style>
+    <script src="noc.js"></script>
 </head>
 <body>
     <div id="parallaxBg" aria-hidden="true"></div>
@@ -1073,14 +1077,14 @@
 
             <div class="tree-tools">
                 <div class="legend" aria-label="Nazwiska – kliknij, aby pokazać najstarszego przodka">
-                    <button type="button" class="chip" data-t="0.125" data-m="tutej,tutejski" title="Pokaż najstarszego Tutejego w drzewie">Tuteja</button>
-                    <button type="button" class="chip" data-t="0.125" data-m="=rzepa" title="Pokaż najstarszego Rzepę w drzewie">Rzepa</button>
-                    <button type="button" class="chip" data-t="0.375" data-m="hujdus|hajdus" title="Pokaż najstarszego Hujdusa (dawna forma nazwiska Hajdus) w drzewie">Hajdus</button>
-                    <button type="button" class="chip" data-t="0.375" data-m="szelag" title="Pokaż najstarszego Szeląga w drzewie">Szeląg</button>
-                    <button type="button" class="chip" data-t="0.625" data-m="gorecki,gorecka" title="Pokaż najstarszego Góreckiego w drzewie">Górecki</button>
-                    <button type="button" class="chip" data-t="0.625" data-m="walczak" title="Pokaż najstarszego Walczaka w drzewie">Walczak</button>
-                    <button type="button" class="chip" data-t="0.875" data-m="=bal" title="Pokaż najstarszego Bala w drzewie">Bal</button>
-                    <button type="button" class="chip" data-t="0.875" data-m="marszalek" title="Pokaż najstarszego Marszałka w drzewie">Marszałek</button>
+                    <button type="button" class="chip" data-t="0.0625" data-m="tutej,tutejski" title="Pokaż najstarszego Tutejego w drzewie">Tuteja</button>
+                    <button type="button" class="chip" data-t="0.1875" data-m="=rzepa" title="Pokaż najstarszego Rzepę w drzewie">Rzepa</button>
+                    <button type="button" class="chip" data-t="0.3125" data-m="hujdus|hajdus" title="Pokaż najstarszego Hujdusa (dawna forma nazwiska Hajdus) w drzewie">Hajdus</button>
+                    <button type="button" class="chip" data-t="0.4375" data-m="szelag" title="Pokaż najstarszego Szeląga w drzewie">Szeląg</button>
+                    <button type="button" class="chip" data-t="0.5625" data-m="gorecki,gorecka" title="Pokaż najstarszego Góreckiego w drzewie">Górecki</button>
+                    <button type="button" class="chip" data-t="0.6875" data-m="walczak" title="Pokaż najstarszego Walczaka w drzewie">Walczak</button>
+                    <button type="button" class="chip" data-t="0.8125" data-m="=bal" title="Pokaż najstarszego Bala w drzewie">Bal</button>
+                    <button type="button" class="chip" data-t="0.9375" data-m="marszalek" title="Pokaż najstarszego Marszałka w drzewie">Marszałek</button>
                 </div>
                 <div class="tools">
                     <label id="pedTools">Pokolenia
@@ -1244,6 +1248,7 @@
     <aside class="panel" id="panel" aria-hidden="true" aria-labelledby="pName">
         <div class="panel-top" id="panelTop">
             <button type="button" class="panel-x" id="panelX" aria-label="Zamknij profil">&times;</button>
+            <button type="button" class="pshare" id="pShare" title="Skopiuj link do tego profilu">🔗 Udostępnij</button>
             <div class="avatar" id="pAvatar"></div>
             <p class="prel" id="pRel"></p>
             <h3 id="pName"></h3>
@@ -2131,15 +2136,83 @@
             }
 
             /* ---------- kolory i teksty ---------- */
-            function hueAt(t) {
-                if (t < 0.5) {                                       // niebieski → turkus → zieleń → limonka
-                    var st = [[0, 204], [0.25, 188], [0.375, 112], [0.5, 78]];
-                    for (var i = 1; i < st.length; i++) {
-                        if (t <= st[i][0]) return st[i - 1][1] + (st[i][1] - st[i - 1][1]) * (t - st[i - 1][0]) / (st[i][0] - st[i - 1][0]);
+            /* kolory idą po nazwisku rodowym: każda z ośmiu rodzin (Tuteja, Rzepa, Hajdus/Hujdus, Szeląg, Górecki, Walczak, Bal, Marszałek) ma jeden stały odcień
+               dla całej swojej linii – od najstarszego przodka po potomków; kobiety mają kolor swojego domu rodzinnego (nazwisko panieńskie).
+               W obrębie rodziny jest tylko delikatny gradient wg roku urodzenia (starsi ±8°). Nazwiska spoza tej ósemki dostają kolor linii, z której pochodzą. */
+            var LINE_HUE = [208, 186, 128, 84, 356, 14, 30, 46];
+            var FAM_RANGE = [[196, 218], [168, 192], [110, 144], [70, 98], [338, 360], [8, 24], [26, 40], [42, 56]];      // odcień rodziny od najstarszych (lewa liczba) do najmłodszych (prawa)
+            var FAM_RULES = [["p", "tutej"], ["e", "rzepa"], ["p", "hujdus", "hajdus"], ["p", "szelag"], ["p", "gorecki", "gorecka"], ["p", "walczak"], ["e", "bal"], ["p", "marszalek"]];
+            function hueAt(t) { return LINE_HUE[Math.max(0, Math.min(7, Math.floor(t * 8)))]; }
+            function famFold(s) {
+                s = String(s || "").toLowerCase().replace(/\u0142/g, "l");
+                return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : s;
+            }
+            function famIdx(txt) {
+                var words = famFold(String(txt || "").replace(/\(.*?\)/g, " ")).split(/[^a-z0-9]+/).filter(Boolean);
+                for (var i = 0; i < FAM_RULES.length; i++) {
+                    var r = FAM_RULES[i];
+                    for (var k = 0; k < words.length; k++) {
+                        for (var j = 1; j < r.length; j++) if (r[0] === "e" ? words[k] === r[j] : words[k].indexOf(r[j]) === 0) return i;
                     }
                 }
-                return (345 + 65 * ((t - 0.5) / 0.5)) % 360;         // czerwień → pomarańcz → żółć
+                return -1;
             }
+            function surHue(p) {                                  // małe przesunięcie odcienia wg nazwiska – żeby np. Krzysica i Hajdus dało się odróżnić (tylko dla nazwisk spoza ósemki)
+                var w = String(p.maiden || p.name || "").replace(/\(.*?\)/g, " ").split(/\s+/).filter(Boolean);
+                var s = famFold((w[w.length - 1] || "").split("-")[0]).replace(/ka$/, "ki");
+                var h = 0;
+                for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+                return (h % 7 - 3) * 4;
+            }
+            function hueFather(p) { return p.father || (window.__hueById && p.fid ? window.__hueById[p.fid] : null); }
+            function hueMother(p) { return p.mother || (window.__hueById && p.mid ? window.__hueById[p.mid] : null); }
+            function famIndex(p) {                                // rodzina = dom rodzinny: nazwisko panieńskie, a gdy go brak – nazwisko ojca (i jego przodków w linii męskiej), dopiero potem własne
+                var i = p.maiden ? famIdx(p.maiden) : -1, q = p, k = 0;
+                if (i >= 0) return i;
+                while ((q = hueFather(q)) && k++ < 14) { i = famIdx(q.maiden || q.name); if (i >= 0) return i; }
+                return famIdx(p.name);
+            }
+            function hueYear(p, n) {                              // rok urodzenia, a gdy go brak – szacunek z rodziców lub dzieci
+                var m = /(1[0-9]\d\d|20\d\d)/.exec(String(p.b || ""));
+                if (m) return parseInt(m[1], 10);
+                m = /(1[0-9]\d\d|20\d\d)/.exec(String(p.d || ""));
+                if (m) return parseInt(m[1], 10) - 65;
+                n = n || 0;
+                if (n > 5) return null;
+                var f = hueFather(p), mo = hueMother(p), a;
+                if (f && (a = hueYear(f, n + 1)) != null) return a + 30;
+                if (mo && (a = hueYear(mo, n + 1)) != null) return a + 28;
+                var ks = p.kids || [];
+                for (var i = 0; i < ks.length; i++) if ((a = hueYear(ks[i], n + 1)) != null) return a - 28;
+                return null;
+            }
+            function hueDepth(t) {                               // pokolenie przodka odczytane z miejsca w wachlarzu (0 = osoba główna, 3 = pradziadkowie, 4 = prapradziadkowie…)
+                if (t == null) return 0;
+                for (var d = 0; d < 14; d++) { var x = t * Math.pow(2, d + 1); if (Math.abs(x - Math.round(x)) < 1e-6 && Math.round(x) % 2 === 1) return d; }
+                return 0;
+            }
+            function hueShade(p) { return 0; }                       // jasność kafelków stała – różnice robi wyłącznie odcień
+        var FAM_H = [[218, 184], [150, 92], [346, 368], [26, 52]];    // 4 rodziny (dziadkowie): Tuteja, Hajdus, Górecki, Bal – 8 odcieni od ojcowskiej (lewa) do macierzystej strony
+        function hueByT(t) {
+            if (t == null) return null;
+            var d = hueDepth(t), q, bin;
+            if (d === 0 && Math.abs(t - 0.5) > 1e-6) d = 99;
+            if (d === 0) return null;
+            if (d <= 1) { q = t < 0.5 ? 0 : 2; bin = 0; }                       // rodzice: ich kolor = kolor rodziny ojca / matki
+            else {
+                q = Math.max(0, Math.min(3, Math.floor(t * 4 + 1e-9)));
+                var lo = d >= 5 ? t : t - 1 / Math.pow(2, d + 1);                // przodek zajmuje przedział wachlarza; kolor bierze z jego pierwszego (ojcowskiego) pola z 8
+                bin = Math.max(0, Math.min(7, Math.floor((lo - q * 0.25) * 32 + 1e-6)));
+            }
+            return (FAM_H[q][0] + (FAM_H[q][1] - FAM_H[q][0]) * bin / 7 + 360) % 360;
+        }
+        function famMid(i) { return hueByT((2 * i + 1) / 16); }
+        function hueOf(p) {
+            var h = hueByT(p.t);
+            if (h != null) return h;
+            var f = famIndex(p);
+            return f >= 0 ? famMid(f) : (hueAt(p.t) + surHue(p) + 360) % 360;
+        }
 
             function yearsText(p) {
                 var b = p.b, d = p.d, m = p.gender === "male";
@@ -2165,7 +2238,8 @@
 
             function lineColor(p) {
                 if (!p || p.t == null) return "#b8bfcc";
-                return "hsl(" + Math.round(hueAt(p.t)) + ",80%,58%)";
+                var sh = hueShade(p);
+                return "hsl(" + Math.round(hueOf(p)) + "," + (80 - 5 * sh) + "%," + (58 + 5 * sh) + "%)";
             }
 
             /* ---------- układ: zakrzywiona linia łącząca ---------- */
@@ -2596,7 +2670,7 @@
                 buildSeed: buildSeed, normalize: normalize, buildModel: buildModel,
                 driveFolderId: driveFolderId, driveFileId: driveFileId, safeFolderUrl: safeFolderUrl, safeUrl: safeUrl,
                 layoutPedigree: layoutPedigree, layoutBranch: layoutBranch,
-                partnersOf: partnersOf, hueAt: hueAt, yearsText: yearsText, lifeYears: lifeYears, fmt: fmt, lineColor: lineColor
+                partnersOf: partnersOf, hueAt: hueAt, hueOf: hueOf, hueShade: hueShade, famMid: famMid, yearsText: yearsText, lifeYears: lifeYears, fmt: fmt, lineColor: lineColor
             };
         })();
     </script>
@@ -3003,13 +3077,17 @@
         /* ---------- kolory kafelków ---------- */
         function colors(p) {
             if (p.id === M.homeId) return { fill: "#2d3544", stroke: "#2d3544", stripe: "#9aa3b2" };
-            if (p.living) return { fill: "#f4f5f7", stroke: "#b4bcc8", stripe: "#cfd4dc" };      // neutralny kafelek „Osoba żyjąca”
-            if (p.t == null) return { fill: "#f1f3f5", stroke: "#aab2bf", stripe: "#aab2bf" };
-            var h = Math.round(F.hueAt(p.t));
-            return { fill: "hsl(" + h + ",82%,95%)", stroke: "hsl(" + h + ",85%,52%)", stripe: "hsl(" + h + ",85%,52%)" };
+            var night = document.documentElement.classList.contains("dark");                    // tryb nocny (noc.js): ciemniejsze kafelki, te same odcienie rodzin
+            if (p.living) return night ? { fill: "#2b3240", stroke: "#566074", stripe: "#566074" } : { fill: "#f4f5f7", stroke: "#b4bcc8", stripe: "#cfd4dc" };      // neutralny kafelek „Osoba żyjąca”
+            if (p.t == null) return night ? { fill: "#2b3240", stroke: "#6b7689", stripe: "#6b7689" } : { fill: "#f1f3f5", stroke: "#aab2bf", stripe: "#aab2bf" };
+            var h = Math.round(F.hueOf(p));
+            var sh = F.hueShade(p);                                                              // im starszy przodek, tym jaśniejszy kafelek (ten sam odcień rodziny)
+            if (night) { var nb = "hsl(" + h + "," + (70 - 5 * sh) + "%," + (48 + 4 * sh) + "%)"; return { fill: "hsl(" + h + ",32%," + (19 + 2.5 * sh) + "%)", stroke: nb, stripe: nb }; }
+            var db = "hsl(" + h + "," + (85 - 6 * sh) + "%," + (52 + 6.5 * sh) + "%)";
+            return { fill: "hsl(" + h + ",82%," + (95 + 0.9 * sh).toFixed(1) + "%)", stroke: db, stripe: db };
         }
-        function chipColor(p) { return p.id === M.homeId ? "#2d3544" : (p.t == null ? "#aab2bf" : "hsl(" + Math.round(F.hueAt(p.t)) + ",85%,52%)"); }
-        function softColor(p, l) { return p.t == null ? "#e4e7ec" : "hsl(" + Math.round(F.hueAt(p.t)) + ",90%," + l + "%)"; }
+        function chipColor(p) { return p.id === M.homeId ? "#2d3544" : (p.t == null ? "#aab2bf" : "hsl(" + Math.round(F.hueOf(p)) + ",85%,52%)"); }
+        function softColor(p, l) { return p.t == null ? "#e4e7ec" : "hsl(" + Math.round(F.hueOf(p)) + ",90%," + l + "%)"; }
 
         function wrapName(n) {
             if (n.length <= 16) return [n];
@@ -3624,6 +3702,28 @@
             updateBackdrop();
         }
 
+
+        /* ---- udostępnianie: kopiuje link (na telefonie otwiera systemowe udostępnianie) ---- */
+        function shareLink(url, btn, title) {
+            var o = btn.getAttribute("data-l") || btn.textContent;
+            btn.setAttribute("data-l", o);
+            function done(ok) { btn.textContent = ok ? "✓ Link skopiowany" : "Skopiuj link z paska adresu"; clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = o; }, 2200); }
+            function fallback() {
+                var t = document.createElement("textarea"); t.value = url; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-999px;top:0";
+                document.body.appendChild(t); t.select();
+                var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+                t.remove(); done(ok);
+            }
+            if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) { navigator.share({ title: title || document.title, url: url }).catch(function () {}); return; }
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done(true); }, fallback);
+            else fallback();
+        }
+        function baseUrl() { return location.href.split(/[?#]/)[0]; }
+        $("pShare").addEventListener("click", function () {
+            var p = state.selId && M.byId[state.selId]; if (!p) return;
+            shareLink(baseUrl() + "?osoba=" + p.id + (TREE_ONLY ? "&widok=drzewo" : "") + "#drzewo", this, p.name);
+        });
+
         function closePanel() {
             state.selId = null;
             state.bio = false;
@@ -3854,6 +3954,12 @@
             m = /(1[5-9]\d\d|20\d\d)/.exec(s);              // także zakresy „1920-1924” → pierwszy rok
             return m ? parseInt(m[1], 10) * 10000 : null;
         }
+        var RND = {};                                          // losowa kolejność na stronie głównej – ustalana raz na wczytanie strony (bez zmian po każdym odświeżeniu widoku)
+        function rndPick(items, n, keyOf) {
+            var a = items.map(function (it) { var k = keyOf(it); if (!(k in RND)) RND[k] = Math.random(); return { it: it, r: RND[k] }; });
+            a.sort(function (x, y) { return x.r - y.r; });
+            return a.slice(0, n).map(function (x) { return x.it; });
+        }
         function galSorted() {
             var items = DATA.gallery.items.slice();
             items.sort(function (a, b) {
@@ -3900,9 +4006,10 @@
             $("galNext").hidden = !(max > 4 && galStrip.scrollLeft < max - 4);
         }
         function renderGalStrip() {
-            galList = galSorted();
+            var galAll = galSorted();
+            galList = rndPick(galAll, 10, function (it) { return it.id || it.url || it.title; });
             galStrip.innerHTML = "";
-            $("galCount").textContent = galList.length ? "Dostępne: " + galList.length + " " + plFoto(galList.length) : "";
+            $("galCount").textContent = galAll.length ? (galAll.length > galList.length ? "Pokazano: " + galList.length + " z " + galAll.length + " " + plFoto(galAll.length) : "Dostępne: " + galAll.length + " " + plFoto(galAll.length)) : "";
             $("galEmpty").hidden = galList.length > 0;
             $("galWrap").hidden = galList.length === 0;
             var fid = F.driveFolderId(DATA.gallery.folderUrl);
@@ -3964,7 +4071,7 @@
             $("grvNext").hidden = !(max > 4 && grvStrip.scrollLeft < max - 4);
         }
         function renderGraveStrip() {
-            var all = DATA.graves.items, list = all.slice(0, 10);
+            var all = DATA.graves.items, list = rndPick(all, 10, function (g) { return "g" + g.id; });
             grvStrip.innerHTML = "";
             $("groby").classList.toggle("no-graves", !all.length);
             $("grvEmpty").hidden = all.length > 0;
@@ -4061,6 +4168,8 @@
             card.setAttribute("role", "listitem");
             card.setAttribute("tabindex", "0");
             card.setAttribute("data-id", p.id);
+            var th = p.id === M.homeId ? ["#2d3544", "#566074", "#2d3544", "#fff"] : p.t == null ? ["#2b3240", "#6b7689", "#3a4456", "#eef1f6"] : (function (h) { return ["hsl(" + h + ",32%,19%)", "hsl(" + h + ",70%,48%)", "hsl(" + h + ",34%,28%)", "#eef1f6"]; })(Math.round(F.hueOf(p)));
+            card.style.setProperty("--tile", th[0]); card.style.setProperty("--tileb", th[1]); card.style.setProperty("--tav", th[2]); card.style.setProperty("--tavc", th[3]);
             card.appendChild(el("div", "bd-date", MON_SHORT[ev.date.getMonth()] + " " + ev.date.getFullYear()));
             card.appendChild(el("div", "bd-day", ev.date.getDate() + " " + MONTHS[ev.date.getMonth()]));
             var av = el("div", "bd-av");
@@ -4539,11 +4648,16 @@
         searchX.addEventListener("click", function () { clearSearch(); searchInput.focus(); });
         document.addEventListener("click", function (e) { if (!searchBox.contains(e.target)) closeSearchList(); });
 
-        Array.prototype.forEach.call(document.querySelectorAll(".chip[data-t]"), function (c) {
-            var h = Math.round(F.hueAt(parseFloat(c.getAttribute("data-t"))));
-            c.style.background = "hsl(" + h + ",90%,90%)";
-            c.style.borderColor = "hsl(" + h + ",60%,52%)";
-        });
+        /* plakietki nazwisk mają kolory kafelków pradziadków (a nie jeden odcień na dwa nazwiska) – w dzień jasne, w trybie nocnym ciemne */
+        function paintChips() {
+            var night = document.documentElement.classList.contains("dark");
+            Array.prototype.forEach.call(document.querySelectorAll(".chip[data-t]"), function (c) {
+                var h = Math.round(F.famMid(Math.floor(parseFloat(c.getAttribute("data-t")) * 8)));      // jeden stały odcień rodziny
+                c.style.background = night ? "hsl(" + h + ",32%,19%)" : "hsl(" + h + ",82%,95%)";
+                c.style.borderColor = night ? "hsl(" + h + ",70%,48%)" : "hsl(" + h + ",85%,52%)";
+            });
+        }
+        paintChips();
         /* przyciski nazwisk: pokazują w drzewie najstarszego przodka z danym nazwiskiem */
         function yearOf(s) { var m = /(1[0-9]\d\d|20\d\d)/.exec(s || ""); return m ? parseInt(m[1], 10) : null; }
         function oldestWithSurname(forms) {
@@ -4605,6 +4719,7 @@
         function afterModelChange() {
             M = F.buildModel(modelData());
             fillGenSelect();
+            paintChips();
             clearSearch();
             renderBioStrip();
             renderGalStrip();
@@ -6060,6 +6175,7 @@
             pointToPerson(Number(wanted[1]));
         }
         if (location.hash === "#admin") enterAdmin();
+        window.addEventListener("tuteja-noc", function () { render(); paintChips(); renderBirthdays(); });         // przełączenie trybu nocnego: przemaluj kafelki
     })();
     </script>
 

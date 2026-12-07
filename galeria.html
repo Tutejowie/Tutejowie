@@ -174,7 +174,9 @@
         .lb-treebtn:hover { background: #3a4558; text-decoration: none !important; }
         .lb-treebtn small { font: 400 0.8rem sans-serif; opacity: 0.8; }
         .lb-side-foot { padding: 0.9rem 1.5rem 1.1rem; border-top: 1px solid var(--line); font-size: 0.88rem; }
+        .lb-side-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end; }
         .lb-side-foot a { color: var(--accent); text-decoration: none; }
+        .lb-side-foot .btn { flex: 1 1 100%; text-align: center; margin: 0; color: var(--ink); text-decoration: none !important; }
         .lb-side-foot a:hover { text-decoration: underline; }
         /* układ: tagi rodzin po lewej, galeria po prawej */
         .g-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 1.6rem; align-items: start; }
@@ -231,7 +233,9 @@
             .lb-side { width: 100%; min-width: 0; flex: 1; min-height: 0; box-shadow: none; }
             .lb-nav { width: 42px; height: 42px; }
         }
+.share-btn { cursor: pointer; font: 600 0.82rem sans-serif; }
     </style>
+    <script src="noc.js"></script>
 </head>
 <body>
     <div id="parallaxBg" aria-hidden="true"></div>
@@ -320,7 +324,7 @@
                 <div class="lb-sec" id="lbDescBox"><h4>Opis</h4><p class="lb-desc" id="lbDesc"></p></div>
                 <div class="lb-sec" id="lbPeopleBox"><h4>Osoby na zdjęciu</h4><div class="lb-chips" id="lbPeople"></div><p class="lb-hint" id="lbHint">Kliknij osobę, aby zobaczyć ją na zdjęciu.</p><p class="lb-note" id="lbNote" hidden>Tej osoby nie zaznaczono jeszcze na zdjęciu.</p></div>
             </div>
-            <div class="lb-side-foot"><a class="lb-treebtn" id="lbTree" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Pokaż osobę w drzewie <small id="lbTreeName"></small></a><a id="lbOpen" target="_blank" rel="noopener"></a></div>
+            <div class="lb-side-foot"><a class="lb-treebtn" id="lbTree" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Pokaż osobę w drzewie <small id="lbTreeName"></small></a><a id="lbOpen" class="btn ghost share-btn" target="_blank" rel="noopener"></a> <button type="button" class="btn ghost share-btn" id="lbShare">🔗 Udostępnij zdjęcie</button></div>
         </aside>
     </div>
 
@@ -400,14 +404,82 @@
         var folderId = driveFolderId(gallery.folderUrl);
 
         /* ---------- osoby i kolory linii rodzinnych (takie same jak w drzewie) ---------- */
-        function hueAt(t) {
-            if (t < 0.5) {
-                var st = [[0, 204], [0.25, 188], [0.375, 112], [0.5, 78]];
-                for (var i = 1; i < st.length; i++) {
-                    if (t <= st[i][0]) return st[i - 1][1] + (st[i][1] - st[i - 1][1]) * (t - st[i - 1][0]) / (st[i][0] - st[i - 1][0]);
+        /* kolory idą po nazwisku rodowym: każda z ośmiu rodzin (Tuteja, Rzepa, Hajdus/Hujdus, Szeląg, Górecki, Walczak, Bal, Marszałek) ma jeden stały odcień
+           dla całej swojej linii – od najstarszego przodka po potomków; kobiety mają kolor swojego domu rodzinnego (nazwisko panieńskie).
+           W obrębie rodziny jest tylko delikatny gradient wg roku urodzenia (starsi ±8°). Nazwiska spoza tej ósemki dostają kolor linii, z której pochodzą. */
+        var LINE_HUE = [208, 186, 128, 84, 356, 14, 30, 46];
+        var FAM_RANGE = [[196, 218], [168, 192], [110, 144], [70, 98], [338, 360], [8, 24], [26, 40], [42, 56]];      // odcień rodziny od najstarszych (lewa liczba) do najmłodszych (prawa)
+        var FAM_RULES = [["p", "tutej"], ["e", "rzepa"], ["p", "hujdus", "hajdus"], ["p", "szelag"], ["p", "gorecki", "gorecka"], ["p", "walczak"], ["e", "bal"], ["p", "marszalek"]];
+        function hueAt(t) { return LINE_HUE[Math.max(0, Math.min(7, Math.floor(t * 8)))]; }
+        function famFold(s) {
+            s = String(s || "").toLowerCase().replace(/\u0142/g, "l");
+            return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : s;
+        }
+        function famIdx(txt) {
+            var words = famFold(String(txt || "").replace(/\(.*?\)/g, " ")).split(/[^a-z0-9]+/).filter(Boolean);
+            for (var i = 0; i < FAM_RULES.length; i++) {
+                var r = FAM_RULES[i];
+                for (var k = 0; k < words.length; k++) {
+                    for (var j = 1; j < r.length; j++) if (r[0] === "e" ? words[k] === r[j] : words[k].indexOf(r[j]) === 0) return i;
                 }
             }
-            return (345 + 65 * ((t - 0.5) / 0.5)) % 360;
+            return -1;
+        }
+        function surHue(p) {                                  // małe przesunięcie odcienia wg nazwiska – żeby np. Krzysica i Hajdus dało się odróżnić (tylko dla nazwisk spoza ósemki)
+            var w = String(p.maiden || p.name || "").replace(/\(.*?\)/g, " ").split(/\s+/).filter(Boolean);
+            var s = famFold((w[w.length - 1] || "").split("-")[0]).replace(/ka$/, "ki");
+            var h = 0;
+            for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+            return (h % 7 - 3) * 4;
+        }
+        function hueFather(p) { return p.father || (window.__hueById && p.fid ? window.__hueById[p.fid] : null); }
+        function hueMother(p) { return p.mother || (window.__hueById && p.mid ? window.__hueById[p.mid] : null); }
+        function famIndex(p) {                                // rodzina = dom rodzinny: nazwisko panieńskie, a gdy go brak – nazwisko ojca (i jego przodków w linii męskiej), dopiero potem własne
+            var i = p.maiden ? famIdx(p.maiden) : -1, q = p, k = 0;
+            if (i >= 0) return i;
+            while ((q = hueFather(q)) && k++ < 14) { i = famIdx(q.maiden || q.name); if (i >= 0) return i; }
+            return famIdx(p.name);
+        }
+        function hueYear(p, n) {                              // rok urodzenia, a gdy go brak – szacunek z rodziców lub dzieci
+            var m = /(1[0-9]\d\d|20\d\d)/.exec(String(p.b || ""));
+            if (m) return parseInt(m[1], 10);
+            m = /(1[0-9]\d\d|20\d\d)/.exec(String(p.d || ""));
+            if (m) return parseInt(m[1], 10) - 65;
+            n = n || 0;
+            if (n > 5) return null;
+            var f = hueFather(p), mo = hueMother(p), a;
+            if (f && (a = hueYear(f, n + 1)) != null) return a + 30;
+            if (mo && (a = hueYear(mo, n + 1)) != null) return a + 28;
+            var ks = p.kids || [];
+            for (var i = 0; i < ks.length; i++) if ((a = hueYear(ks[i], n + 1)) != null) return a - 28;
+            return null;
+        }
+        function hueDepth(t) {                               // pokolenie przodka odczytane z miejsca w wachlarzu (0 = osoba główna, 3 = pradziadkowie, 4 = prapradziadkowie…)
+            if (t == null) return 0;
+            for (var d = 0; d < 14; d++) { var x = t * Math.pow(2, d + 1); if (Math.abs(x - Math.round(x)) < 1e-6 && Math.round(x) % 2 === 1) return d; }
+            return 0;
+        }
+        function hueShade(p) { return 0; }                       // jasność kafelków stała – różnice robi wyłącznie odcień
+        var FAM_H = [[218, 184], [150, 92], [346, 368], [26, 52]];    // 4 rodziny (dziadkowie): Tuteja, Hajdus, Górecki, Bal – 8 odcieni od ojcowskiej (lewa) do macierzystej strony
+        function hueByT(t) {
+            if (t == null) return null;
+            var d = hueDepth(t), q, bin;
+            if (d === 0 && Math.abs(t - 0.5) > 1e-6) d = 99;
+            if (d === 0) return null;
+            if (d <= 1) { q = t < 0.5 ? 0 : 2; bin = 0; }                       // rodzice: ich kolor = kolor rodziny ojca / matki
+            else {
+                q = Math.max(0, Math.min(3, Math.floor(t * 4 + 1e-9)));
+                var lo = d >= 5 ? t : t - 1 / Math.pow(2, d + 1);                // przodek zajmuje przedział wachlarza; kolor bierze z jego pierwszego (ojcowskiego) pola z 8
+                bin = Math.max(0, Math.min(7, Math.floor((lo - q * 0.25) * 32 + 1e-6)));
+            }
+            return (FAM_H[q][0] + (FAM_H[q][1] - FAM_H[q][0]) * bin / 7 + 360) % 360;
+        }
+        function famMid(i) { return hueByT((2 * i + 1) / 16); }
+        function hueOf(p) {
+            var h = hueByT(p.t);
+            if (h != null) return h;
+            var f = famIndex(p);
+            return f >= 0 ? famMid(f) : (hueAt(p.t) + surHue(p) + 360) % 360;
         }
         var rootId = parseInt(raw.rootId, 10) || 0;
         var everyone = (Array.isArray(raw.people) ? raw.people : []).map(function (r) {
@@ -453,10 +525,11 @@
         })();
         var peopleById = {};
         everyone.forEach(function (p) { peopleById[p.id] = p; });
+        window.__hueById = peopleById;
         function dotColor(p) {
             if (p.id === rootId) return "#2d3544";
             if (p.t == null) return "#aab2bf";
-            return "hsl(" + Math.round(hueAt(p.t)) + ",85%,52%)";
+            return "hsl(" + Math.round(hueOf(p)) + ",85%,52%)";
         }
 
         /* cztery linie rodzinne z wachlarza: 0 Tutejowie, 1 Hajdusowie, 2 Góreccy, 3 Balowie */
@@ -473,7 +546,7 @@
             if (p.t === 0.75) return [2, 3];
             return [Math.min(3, Math.max(0, Math.floor(p.t * 4)))];
         }
-        function famColor(f) { return "hsl(" + Math.round(hueAt(f.t)) + ",85%,48%)"; }
+        function famColor(f) { return "hsl(" + Math.round(famMid(Math.floor((f.t - 0.0625) * 8))) + ",85%,48%)"; }
         function plFoto(n) {
             var m10 = n % 10, m100 = n % 100;
             if (n === 1) return "zdjęcie";
@@ -919,6 +992,27 @@
             lbSel = lbSel === id ? 0 : id;
             lbDrawFrame();
         });
+
+    /* ---- udostępnianie: kopiuje link (na telefonie otwiera systemowe udostępnianie) ---- */
+    function shareLink(url, btn, title) {
+        var o = btn.getAttribute("data-l") || btn.textContent;
+        btn.setAttribute("data-l", o);
+        function done(ok) { btn.textContent = ok ? "✓ Link skopiowany" : "Skopiuj link z paska adresu"; clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = o; }, 2200); }
+        function fallback() {
+            var t = document.createElement("textarea"); t.value = url; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-999px;top:0";
+            document.body.appendChild(t); t.select();
+            var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+            t.remove(); done(ok);
+        }
+        if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) { navigator.share({ title: title || document.title, url: url }).catch(function () {}); return; }
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done(true); }, fallback);
+        else fallback();
+    }
+    function baseUrl() { return location.href.split(/[?#]/)[0]; }
+        $("lbShare").addEventListener("click", function () {
+            var it = lbState.list[lbState.i]; if (!it) return;
+            shareLink(baseUrl() + "?zdjecie=" + encodeURIComponent(it.id || it.url), this, it.title || "Zdjęcie");
+        });
         function lbOpen(list, i, opener) {
             lbState.list = list; lbState.opener = opener || null;
             lbBox.hidden = false;
@@ -933,6 +1027,12 @@
             if (lbState.opener && lbState.opener.focus) { try { lbState.opener.focus(); } catch (e) {} }
         }
         $("lbX").addEventListener("click", lbClose);
+        var wantedPhoto = (/[?&]zdjecie=([^&#]+)/.exec(location.search) || [])[1];
+        if (wantedPhoto) { try { wantedPhoto = decodeURIComponent(wantedPhoto); } catch (e) {} }
+        if (wantedPhoto) {
+            var wi = -1; items.forEach(function (it, k) { if ((it.id || it.url) === wantedPhoto) wi = k; });
+            if (wi >= 0) { var wl = shown.indexOf(items[wi]) >= 0 ? shown : items; lbOpen(wl, wl.indexOf(items[wi]), null); }
+        }
         $("lbPrev").addEventListener("click", function () { lbShow(lbState.i - 1); });
         $("lbNext").addEventListener("click", function () { lbShow(lbState.i + 1); });
         lbBox.addEventListener("click", function (e) {

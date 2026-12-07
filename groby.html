@@ -172,7 +172,9 @@
         footer { text-align: center; padding: 2rem; font-size: 0.85rem; color: #777; font-family: sans-serif; }
         footer p { display: inline-block; margin: 0; padding: 0.35rem 1.1rem; background: rgba(255, 255, 255, 0.88); border-radius: 999px; }
         @media (max-width: 600px) { section { padding: 1.4rem 1.1rem; } }
+.share-btn { cursor: pointer; font: 600 0.82rem sans-serif; }
     </style>
+    <script src="noc.js"></script>
 </head>
 <body>
     <div id="parallaxBg" aria-hidden="true"></div>
@@ -247,14 +249,82 @@
             return window.FAMILY_DATA && Array.isArray(window.FAMILY_DATA.people) ? window.FAMILY_DATA : {};
         }
         var raw = loadRaw();
-        function hueAt(t) {
-            if (t < 0.5) {
-                var st = [[0, 204], [0.25, 188], [0.375, 112], [0.5, 78]];
-                for (var i = 1; i < st.length; i++) {
-                    if (t <= st[i][0]) return st[i - 1][1] + (st[i][1] - st[i - 1][1]) * (t - st[i - 1][0]) / (st[i][0] - st[i - 1][0]);
+        /* kolory idą po nazwisku rodowym: każda z ośmiu rodzin (Tuteja, Rzepa, Hajdus/Hujdus, Szeląg, Górecki, Walczak, Bal, Marszałek) ma jeden stały odcień
+           dla całej swojej linii – od najstarszego przodka po potomków; kobiety mają kolor swojego domu rodzinnego (nazwisko panieńskie).
+           W obrębie rodziny jest tylko delikatny gradient wg roku urodzenia (starsi ±8°). Nazwiska spoza tej ósemki dostają kolor linii, z której pochodzą. */
+        var LINE_HUE = [208, 186, 128, 84, 356, 14, 30, 46];
+        var FAM_RANGE = [[196, 218], [168, 192], [110, 144], [70, 98], [338, 360], [8, 24], [26, 40], [42, 56]];      // odcień rodziny od najstarszych (lewa liczba) do najmłodszych (prawa)
+        var FAM_RULES = [["p", "tutej"], ["e", "rzepa"], ["p", "hujdus", "hajdus"], ["p", "szelag"], ["p", "gorecki", "gorecka"], ["p", "walczak"], ["e", "bal"], ["p", "marszalek"]];
+        function hueAt(t) { return LINE_HUE[Math.max(0, Math.min(7, Math.floor(t * 8)))]; }
+        function famFold(s) {
+            s = String(s || "").toLowerCase().replace(/\u0142/g, "l");
+            return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : s;
+        }
+        function famIdx(txt) {
+            var words = famFold(String(txt || "").replace(/\(.*?\)/g, " ")).split(/[^a-z0-9]+/).filter(Boolean);
+            for (var i = 0; i < FAM_RULES.length; i++) {
+                var r = FAM_RULES[i];
+                for (var k = 0; k < words.length; k++) {
+                    for (var j = 1; j < r.length; j++) if (r[0] === "e" ? words[k] === r[j] : words[k].indexOf(r[j]) === 0) return i;
                 }
             }
-            return (345 + 65 * ((t - 0.5) / 0.5)) % 360;
+            return -1;
+        }
+        function surHue(p) {                                  // małe przesunięcie odcienia wg nazwiska – żeby np. Krzysica i Hajdus dało się odróżnić (tylko dla nazwisk spoza ósemki)
+            var w = String(p.maiden || p.name || "").replace(/\(.*?\)/g, " ").split(/\s+/).filter(Boolean);
+            var s = famFold((w[w.length - 1] || "").split("-")[0]).replace(/ka$/, "ki");
+            var h = 0;
+            for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+            return (h % 7 - 3) * 4;
+        }
+        function hueFather(p) { return p.father || (window.__hueById && p.fid ? window.__hueById[p.fid] : null); }
+        function hueMother(p) { return p.mother || (window.__hueById && p.mid ? window.__hueById[p.mid] : null); }
+        function famIndex(p) {                                // rodzina = dom rodzinny: nazwisko panieńskie, a gdy go brak – nazwisko ojca (i jego przodków w linii męskiej), dopiero potem własne
+            var i = p.maiden ? famIdx(p.maiden) : -1, q = p, k = 0;
+            if (i >= 0) return i;
+            while ((q = hueFather(q)) && k++ < 14) { i = famIdx(q.maiden || q.name); if (i >= 0) return i; }
+            return famIdx(p.name);
+        }
+        function hueYear(p, n) {                              // rok urodzenia, a gdy go brak – szacunek z rodziców lub dzieci
+            var m = /(1[0-9]\d\d|20\d\d)/.exec(String(p.b || ""));
+            if (m) return parseInt(m[1], 10);
+            m = /(1[0-9]\d\d|20\d\d)/.exec(String(p.d || ""));
+            if (m) return parseInt(m[1], 10) - 65;
+            n = n || 0;
+            if (n > 5) return null;
+            var f = hueFather(p), mo = hueMother(p), a;
+            if (f && (a = hueYear(f, n + 1)) != null) return a + 30;
+            if (mo && (a = hueYear(mo, n + 1)) != null) return a + 28;
+            var ks = p.kids || [];
+            for (var i = 0; i < ks.length; i++) if ((a = hueYear(ks[i], n + 1)) != null) return a - 28;
+            return null;
+        }
+        function hueDepth(t) {                               // pokolenie przodka odczytane z miejsca w wachlarzu (0 = osoba główna, 3 = pradziadkowie, 4 = prapradziadkowie…)
+            if (t == null) return 0;
+            for (var d = 0; d < 14; d++) { var x = t * Math.pow(2, d + 1); if (Math.abs(x - Math.round(x)) < 1e-6 && Math.round(x) % 2 === 1) return d; }
+            return 0;
+        }
+        function hueShade(p) { return 0; }                       // jasność kafelków stała – różnice robi wyłącznie odcień
+        var FAM_H = [[218, 184], [150, 92], [346, 368], [26, 52]];    // 4 rodziny (dziadkowie): Tuteja, Hajdus, Górecki, Bal – 8 odcieni od ojcowskiej (lewa) do macierzystej strony
+        function hueByT(t) {
+            if (t == null) return null;
+            var d = hueDepth(t), q, bin;
+            if (d === 0 && Math.abs(t - 0.5) > 1e-6) d = 99;
+            if (d === 0) return null;
+            if (d <= 1) { q = t < 0.5 ? 0 : 2; bin = 0; }                       // rodzice: ich kolor = kolor rodziny ojca / matki
+            else {
+                q = Math.max(0, Math.min(3, Math.floor(t * 4 + 1e-9)));
+                var lo = d >= 5 ? t : t - 1 / Math.pow(2, d + 1);                // przodek zajmuje przedział wachlarza; kolor bierze z jego pierwszego (ojcowskiego) pola z 8
+                bin = Math.max(0, Math.min(7, Math.floor((lo - q * 0.25) * 32 + 1e-6)));
+            }
+            return (FAM_H[q][0] + (FAM_H[q][1] - FAM_H[q][0]) * bin / 7 + 360) % 360;
+        }
+        function famMid(i) { return hueByT((2 * i + 1) / 16); }
+        function hueOf(p) {
+            var h = hueByT(p.t);
+            if (h != null) return h;
+            var f = famIndex(p);
+            return f >= 0 ? famMid(f) : (hueAt(p.t) + surHue(p) + 360) % 360;
         }
         var rootId = parseInt(raw.rootId, 10) || 0;
         var everyone = (Array.isArray(raw.people) ? raw.people : []).map(function (r) {
@@ -301,10 +371,11 @@
         var byId = {};
         everyone.forEach(function (p) { if (!p.living) byId[p.id] = p; });
         var peopleById = byId;
+        window.__hueById = byId;
         function dotColor(p) {
             if (p.id === rootId) return "#2d3544";
             if (p.t == null) return "#aab2bf";
-            return "hsl(" + Math.round(hueAt(p.t)) + ",85%,52%)";
+            return "hsl(" + Math.round(hueOf(p)) + ",85%,52%)";
         }
 
         var graves = [];
@@ -484,11 +555,30 @@
 
         /* ---------- profil grobu ---------- */
         var lastFocus = null, photoKeys = null;
+
+    /* ---- udostępnianie: kopiuje link (na telefonie otwiera systemowe udostępnianie) ---- */
+    function shareLink(url, btn, title) {
+        var o = btn.getAttribute("data-l") || btn.textContent;
+        btn.setAttribute("data-l", o);
+        function done(ok) { btn.textContent = ok ? "✓ Link skopiowany" : "Skopiuj link z paska adresu"; clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = o; }, 2200); }
+        function fallback() {
+            var t = document.createElement("textarea"); t.value = url; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-999px;top:0";
+            document.body.appendChild(t); t.select();
+            var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+            t.remove(); done(ok);
+        }
+        if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) { navigator.share({ title: title || document.title, url: url }).catch(function () {}); return; }
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done(true); }, fallback);
+        else fallback();
+    }
+    function baseUrl() { return location.href.split(/[?#]/)[0]; }
         function openGrave(g, push) {
             lastFocus = document.activeElement; photoKeys = null;
             var m = $("modal"); m.innerHTML = "";
             var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Zamknij"); x.addEventListener("click", closeGrave); m.appendChild(x);
             var h = el("h2", "", gName(g)); h.id = "mTitle"; m.appendChild(h);
+            var shb = el("button", "btn ghost share-btn", "🔗 Udostępnij grób"); shb.type = "button"; shb.style.marginTop = "0";
+            shb.addEventListener("click", function () { shareLink(baseUrl() + "#" + g.id, shb, "Grób: " + gName(g)); });
             if (g.photos.length) {
                 var ph = el("div", "photos"), stage = el("div", "stage"), th = null, cur = 0, ctr = null;
                 function show(i) {
@@ -565,6 +655,7 @@
                 var row = el("div", "maprow"); row.appendChild(nav); row.appendChild(big); m.appendChild(row);
             }
             if (g.desc) { m.appendChild(el("h4", "", "Opis")); m.appendChild(el("p", "desc", g.desc)); }
+            var shr = el("div", "share-row"); shr.style.cssText = "text-align:right;margin-top:1rem"; shr.appendChild(shb); m.appendChild(shr);
             $("ov").hidden = false; document.body.style.overflow = "hidden"; x.focus();
             if (push) { try { history.replaceState(null, "", "#" + g.id); } catch (e) {} }
         }
