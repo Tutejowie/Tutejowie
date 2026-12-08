@@ -125,6 +125,37 @@
         .g-card .t { margin: 0; font: normal 0.98rem/1.3 Georgia, serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
         .g-card .m { margin: 0.2rem 0 0; font: 0.8rem sans-serif; color: var(--muted); min-height: 1.1em; }
         .g-card .p { margin: 0.25rem 0 0; font: 0.78rem sans-serif; color: #475467; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.1em; }
+        .g-tabs { display: flex; gap: 0.4rem; margin: 0 0 1.2rem; border-bottom: 1px solid var(--line); }
+        .g-tab { font: 600 0.95rem sans-serif; padding: 0.6rem 1.1rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+        .g-tab:hover { color: var(--ink); }
+        .g-tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+        .sr-bar { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: center; margin: 0 0 1rem; font: 0.85rem sans-serif; color: var(--muted); }
+        .sr-bar input[type=search], .sr-bar select { font: 0.88rem sans-serif; padding: 0.45rem 0.7rem; border: 1px solid #cfd4dc; border-radius: 999px; background: #fff; color: var(--ink); }
+        .sr-bar input[type=search] { min-width: 220px; flex: 1; max-width: 340px; }
+        .sr-people { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+        .sr-person { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 0.9rem; cursor: pointer; box-shadow: 0 2px 8px rgba(20, 30, 50, 0.06); transition: transform 0.2s, box-shadow 0.2s; font-family: inherit; color: var(--ink); border-left: 5px solid var(--c, #aab2bf); }
+        .sr-person:hover, .sr-person:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(20, 30, 50, 0.16); outline: none; }
+        .sr-person b { display: block; font: normal 1.02rem/1.3 Georgia, serif; }
+        .sr-person small { display: block; font: 0.78rem sans-serif; color: var(--muted); margin-top: 0.1rem; }
+        .sr-person .cnt { display: inline-block; margin-top: 0.4rem; font: 600 0.78rem sans-serif; color: var(--accent); }
+        .sr-person .th { display: flex; gap: 0.35rem; margin-top: 0.55rem; }
+        .sr-person .th span { flex: 0 0 calc((100% - 0.7rem) / 3); aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: #eef1f5; }
+        .sr-person .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .sr-person .th img.broken { visibility: hidden; }
+        .src-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0 0 1rem; }
+        .src-head h3 { margin: 0; font: normal 1.35rem Georgia, serif; }
+        .src-head small { font: 0.85rem sans-serif; color: var(--muted); }
+        .sr-badge { position: absolute; left: 8px; top: 8px; padding: 0.15rem 0.55rem; border-radius: 999px; background: rgba(20, 30, 50, 0.82); color: #fff; font: 600 0.72rem sans-serif; }
+        body.mode-src #layout #chips, body.mode-src #layout #folderLink, body.mode-src #layout #filters, body.mode-src #layout #grid, body.mode-src #layout #none, body.mode-src #layout #count, body.mode-src #fallback, body.mode-src #empty { display: none !important; }
+        body:not(.mode-src) #srcPane { display: none !important; }
+        #lbPeople.grouped { display: block; }
+        .lb-grp { margin: 0.9rem 0 0.35rem; font: 600 0.74rem sans-serif; letter-spacing: 0.3px; color: var(--muted); }
+        .lb-grp:first-child { margin-top: 0.2rem; }
+        .lb-trans { white-space: pre-wrap; font-family: Georgia, serif; }
+        .lb-srcline { margin: 0 0 0.3rem; font: 0.88rem/1.45 sans-serif; color: var(--ink); }
+        .lb-srclogo { height: 26px; max-width: 90px; width: auto; object-fit: contain; vertical-align: middle; margin-right: 0.55rem; padding: 2px; border-radius: 6px; background: #fff; border: 1px solid var(--line); box-sizing: content-box; }
+        .lb-srclink { display: inline-flex; align-items: center; margin-top: 0.2rem; font: 600 0.88rem sans-serif; color: var(--accent); text-decoration: none; }
+        .lb-srclink:hover { text-decoration: underline; }
         .embed-note { margin: 0 0 1rem; padding: 0.7rem 0.9rem; background: #f4f6f8; border-radius: 8px; font: 0.86rem/1.5 sans-serif; color: #475467; }
         #embed { display: block; width: 100%; height: 78vh; min-height: 480px; border: 1px solid var(--line); border-radius: 10px; background: #f2f4f7; }
         .empty-box { font-family: sans-serif; font-size: 0.92rem; color: var(--muted); padding: 1.2rem; background: #f8f9fa; border: 1px dashed #cfd4dc; border-radius: 10px; }
@@ -159,6 +190,16 @@
         .lb-chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c, #999); }
         .lb-chip:hover { border-color: var(--ink); }
         /* ramka osoby na zdjęciu */
+        .lb-main { overflow: hidden; }
+        .lb-stage { touch-action: none; transform-origin: 50% 50%; }
+        .lb-stage img { -webkit-user-drag: none; user-select: none; }
+        .lb-stage.zoomed { cursor: grab; }
+        .lb-stage.panning { cursor: grabbing; }
+        .lb-nav, .lb-count { z-index: 5; }
+        .lb-zoom { position: absolute; left: 14px; bottom: 12px; z-index: 6; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(20, 24, 32, 0.78); color: #fff; font: 600 0.78rem sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+        .lb-zoom button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: #fff; font: 600 1.05rem/1 sans-serif; cursor: pointer; }
+        .lb-zoom button:hover, .lb-zoom button:focus-visible { background: rgba(255, 255, 255, 0.18); outline: none; }
+        .lb-zoom span { min-width: 3.1em; text-align: center; }
         .lb-stage { position: relative; display: flex; max-width: 100%; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
         .lb-stage img { box-shadow: none !important; border-radius: 0 !important; display: block; }
         .lb-frame { position: absolute; border: 3px solid var(--c, #fff); border-radius: 4px; box-shadow: 0 0 0 100vmax rgba(8, 12, 20, 0.55), 0 0 12px 2px rgba(0, 0, 0, 0.35); pointer-events: none; animation: lbFrameIn 0.25s ease-out; }
@@ -236,6 +277,7 @@
 .share-btn { cursor: pointer; font: 600 0.82rem sans-serif; }
     </style>
     <script src="noc.js"></script>
+    <script src="jezyk.js"></script>
 </head>
 <body>
     <div id="parallaxBg" aria-hidden="true"></div>
@@ -259,14 +301,19 @@
     <div class="container">
         <section>
             <h2>Pełna galeria</h2>
-            <p class="lead">Archiwalne fotografie przodków, spotkań rodzinnych oraz pamiątek historycznych. Kliknij zdjęcie, aby je powiększyć i przeczytać opis; strzałkami lub klawiszami ← → przełączasz zdjęcia.</p>
+            <p class="lead" id="lead">Archiwalne fotografie przodków, spotkań rodzinnych oraz pamiątek historycznych. Kliknij zdjęcie, aby je powiększyć i przeczytać opis; strzałkami lub klawiszami ← → przełączasz zdjęcia.</p>
             <p class="note-admin" id="adminNote" hidden>Tryb administratora: wyświetlane są Twoje lokalne zmiany (jeszcze nieopublikowane).</p>
+
+            <div class="g-tabs" id="gTabs" role="tablist" aria-label="Rodzaj zbiorów">
+                <button type="button" class="g-tab active" id="tabPhotos" role="tab" aria-selected="true">Fotografie</button>
+                <button type="button" class="g-tab" id="tabSrc" role="tab" aria-selected="false">Metryki / Źródła</button>
+            </div>
 
             <div class="g-layout" id="layout">
                 <aside class="g-side" id="side" aria-label="Rodziny">
                     <h3>Rodziny</h3>
                     <div class="tags" id="tags" role="group" aria-label="Filtr: rodzina"></div>
-                    <p class="side-hint">Możesz zaznaczyć kilka rodzin naraz – pokażemy zdjęcia osób z którejkolwiek z nich.</p>
+                    <p class="side-hint">Możesz zaznaczyć kilka rodzin naraz – pokażemy zdjęcia i źródła osób z którejkolwiek z nich. Wybrana osoba lub rodzina zostaje po przełączeniu między „Fotografie” a „Metryki / Źródła”.</p>
                 </aside>
                 <div class="g-main">
                     <div class="g-tools" id="tools">
@@ -293,6 +340,17 @@
                     <p class="g-count" id="count"></p>
                     <div class="g-grid" id="grid"></div>
                     <p class="empty-box" id="none" hidden>Żadne zdjęcie nie pasuje do wybranych filtrów.</p>
+                    <div id="srcPane">
+                        <div class="sr-bar" id="srBar">
+                            <div class="chips" id="srChips" role="group" aria-label="Rodzaj skanu"></div>
+                            <label id="srSortBox">Sortuj <select id="srSort" aria-label="Sortowanie folderów"><option value="name">wg nazwiska A–Z</option><option value="count">wg liczby skanów</option></select></label>
+                        </div>
+                        <div id="srHead" class="src-head" hidden></div>
+                        <p class="g-count" id="srCount"></p>
+                        <div class="sr-people" id="srPeople"></div>
+                        <div class="g-grid" id="srGrid" hidden></div>
+                        <p class="empty-box" id="srNone" hidden></p>
+                    </div>
                 </div>
             </div>
 
@@ -311,6 +369,7 @@
     <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
         <div class="lb-main" id="lbMain">
             <div class="lb-count" id="lbCount"></div>
+            <div class="lb-zoom" id="lbZoom" role="group" aria-label="Powiększenie"><button type="button" id="lbZoomOut" aria-label="Pomniejsz" title="Pomniejsz (−)">&minus;</button><span id="lbZoomPct">100%</span><button type="button" id="lbZoomIn" aria-label="Powiększ" title="Powiększ (+) – albo przewiń kółkiem myszy / ściśnij palcami">+</button><button type="button" id="lbZoomReset" aria-label="Dopasuj do okna" title="Dopasuj do okna (0)">&#10530;</button></div>
             <button type="button" class="lb-nav prev" id="lbPrev" aria-label="Poprzednie zdjęcie">&#8249;</button>
             <figure class="lb-fig"><span class="lb-stage" id="lbStage"><img id="lbImg" alt="" referrerpolicy="no-referrer"><span class="lb-frame" id="lbFrame" hidden><span id="lbFrameName"></span></span></span></figure>
             <button type="button" class="lb-nav next" id="lbNext" aria-label="Następne zdjęcie">&#8250;</button>
@@ -322,6 +381,8 @@
                 <h3 class="lb-title" id="lbTitle"></h3>
                 <p class="lb-date" id="lbDate"></p>
                 <div class="lb-sec" id="lbDescBox"><h4>Opis</h4><p class="lb-desc" id="lbDesc"></p></div>
+                <div class="lb-sec" id="lbSrcBox" hidden><h4>Źródło</h4><div id="lbSrc"></div></div>
+                <div class="lb-sec" id="lbTransBox" hidden><h4>Transkrypcja / tłumaczenie</h4><p class="lb-desc lb-trans" id="lbTrans"></p></div>
                 <div class="lb-sec" id="lbPeopleBox"><h4>Osoby na zdjęciu</h4><div class="lb-chips" id="lbPeople"></div><p class="lb-hint" id="lbHint">Kliknij osobę, aby zobaczyć ją na zdjęciu.</p><p class="lb-note" id="lbNote" hidden>Tej osoby nie zaznaczono jeszcze na zdjęciu.</p></div>
             </div>
             <div class="lb-side-foot"><a class="lb-treebtn" id="lbTree" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Pokaż osobę w drzewie <small id="lbTreeName"></small></a><a id="lbOpen" class="btn ghost share-btn" target="_blank" rel="noopener"></a> <button type="button" class="btn ghost share-btn" id="lbShare">🔗 Udostępnij zdjęcie</button></div>
@@ -625,7 +686,7 @@
             var box = $("tags");
             box.innerHTML = "";
             FAMS.forEach(function (f) {
-                var n = items.filter(function (it) { return it.lines.indexOf(f.key) !== -1; }).length;
+                var n = (tabMode === "src" ? srcItems : items).filter(function (it) { return it.lines.indexOf(f.key) !== -1; }).length;
                 var b = document.createElement("button");
                 b.type = "button";
                 b.className = "tag" + (famSel[f.key] ? " on" : "");
@@ -643,7 +704,8 @@
         var sq = { q: "", results: [], active: -1, toks: [] };
         var photoCount = {};
         items.forEach(function (it) { it.people.forEach(function (id) { photoCount[id] = (photoCount[id] || 0) + 1; }); });
-        var searchable = everyone.filter(function (p) { return photoCount[p.id]; });
+        var srcCount = {};
+        function cntAll(id) { return (photoCount[id] || 0) + (srcCount[id] || 0); }
         function lifeYears(p) {
             function yr(s) { var m = /(1[0-9]\d\d|20\d\d)/.exec(s || ""); return m ? m[1] : ""; }
             var b = yr(p.b), d = yr(p.d);
@@ -661,7 +723,8 @@
             var toks = f.split(/\s+/).filter(Boolean);
             if (f.replace(/\s/g, "").length < 2) return [];
             var out = [];
-            searchable.forEach(function (p) {
+            everyone.forEach(function (p) {
+                if (!cntAll(p.id)) return;
                 var words = fold(p.name + " " + (p.maiden || "")).split(/[^a-z0-9]+/).filter(Boolean);
                 var score = 0, ok = true;
                 for (var i = 0; i < toks.length && ok; i++) {
@@ -674,7 +737,7 @@
                 }
                 if (ok) out.push({ p: p, score: score });
             });
-            out.sort(function (a, b) { return (b.score - a.score) || (photoCount[b.p.id] - photoCount[a.p.id]) || a.p.name.localeCompare(b.p.name, "pl"); });
+            out.sort(function (a, b) { return (b.score - a.score) || (cntAll(b.p.id) - cntAll(a.p.id)) || a.p.name.localeCompare(b.p.name, "pl"); });
             return out;
         }
         function highlightInto(node, text, toks) {
@@ -725,11 +788,11 @@
             if (fold(q).replace(/\s/g, "").length < 2) {
                 searchList.appendChild(mk("div", "sr-empty", "Wpisz co najmniej 2 litery."));
             } else if (!n) {
-                searchList.appendChild(mk("div", "sr-empty", "Brak osób ze zdjęć pasujących do „" + q + "”. Wpisany tekst nadal filtruje tytuły i opisy."));
+                searchList.appendChild(mk("div", "sr-empty", "Brak osób ze zdjęć i źródeł pasujących do „" + q + "”. Wpisany tekst nadal filtruje tytuły i opisy."));
             } else {
                 var shownN = Math.min(n, 50);
                 var head = mk("div", "sr-head");
-                head.appendChild(mk("span", null, "Znaleziono: " + n + " " + plOsoba(n) + (n > shownN ? " (pokazano " + shownN + ")" : "") + " · wybierz, by pokazać zdjęcia"));
+                head.appendChild(mk("span", null, "Znaleziono: " + n + " " + plOsoba(n) + (n > shownN ? " (pokazano " + shownN + ")" : "") + " · wybierz, by filtrować"));
                 searchList.appendChild(head);
                 sq.results.slice(0, shownN).forEach(function (r, i) {
                     var p = r.p;
@@ -751,8 +814,10 @@
                     t.appendChild(nm);
                     t.appendChild(mk("span", "sr-s", [lifeYears(p), p.maiden ? "z d. " + p.maiden : ""].filter(Boolean).join(" · ")));
                     it.appendChild(av); it.appendChild(t);
-                    var c = photoCount[p.id];
-                    it.appendChild(mk("span", "sr-tag", c + " " + plFoto(c)));
+                    var c = photoCount[p.id] || 0, sc = srcCount[p.id] || 0, parts = [];
+                    if (c) parts.push(c + " " + plFoto(c));
+                    if (sc) parts.push(sc + " " + plSkan(sc));
+                    it.appendChild(mk("span", "sr-tag", parts.join(" · ")));
                     searchList.appendChild(it);
                 });
             }
@@ -842,7 +907,8 @@
                 return byDate(mode === "date-desc" ? -1 : 1) || (a.album + a.title).localeCompare(b.album + b.title, "pl");
             };
         }
-        function renderGrid() {
+        function renderGrid() { if (tabMode === "src") srRender(); else renderPhotoGrid(); }
+        function renderPhotoGrid() {
             var q = fold(query);
             var famKeys = Object.keys(famSel).map(Number);
             shown = items.filter(function (it) {
@@ -876,8 +942,156 @@
         });
         $("sortSel").addEventListener("change", function () { sortMode = this.value; renderGrid(); });
 
+        /* ---------- „Metryki / Źródła”: te same filtry (rodzina, osoba, wyszukiwarka) co w fotografiach; bez wybranej osoby – foldery osób ---------- */
+        var tabMode = "photos";
+        var SRC_ORDER = { birth: 0, marriage: 1, death: 2, other: 3 };
+        var SRC_LABEL = { birth: "Akt urodzenia", marriage: "Akt ślubu", death: "Akt zgonu", other: "Inne" };
+        var SRC_PLURAL = { birth: "Akty urodzenia", marriage: "Akty ślubu", death: "Akty zgonu", other: "Inne" };
+        var SRC_MAIN = ["subject", "groom", "bride", "people"];
+        var SRC_GROUPS = {
+            birth: [["subject", "Osoba, której dotyczy akt"], ["parents", "Rodzice"], ["grand", "Dziadkowie"], ["others", "Inne osoby w akcie"]],
+            marriage: [["groom", "Pan Młody"], ["bride", "Pani Młoda"], ["gparents", "Rodzice Pana Młodego"], ["bparents", "Rodzice Pani Młodej"], ["others", "Inne osoby w akcie"]],
+            death: [["subject", "Osoba zmarła"], ["parents", "Rodzice"], ["spouse", "Żona / mąż"], ["others", "Inne osoby w akcie"]],
+            other: [["people", "Osoby"]]
+        };
+        function plSkan(n) { var a = n % 10, b = n % 100; return n === 1 ? "skan" : (a >= 2 && a <= 4 && !(b >= 12 && b <= 14)) ? "skany" : "skanów"; }
+        var srcItems = ((raw.sources && Array.isArray(raw.sources.items)) ? raw.sources.items : []).slice(0, 5000).map(function (r) {
+            if (!r || typeof r !== "object") return null;
+            var k = typeof r.file === "string" ? r.file.trim() : "";
+            var isId = /^[A-Za-z0-9_-]{10,80}$/.test(k), url = isId ? "" : safeUrl(k);
+            if (!isId && !url) return null;
+            var type = SRC_LABEL[r.type] ? r.type : "other", roles = r.roles && typeof r.roles === "object" ? r.roles : {};
+            var persons = (Array.isArray(r.persons) ? r.persons : []).map(function (x) { return parseInt(x, 10); }).filter(function (x, i, a) { return peopleById[x] && a.indexOf(x) === i; });
+            if (!persons.length) return null;
+            var mainIds = [], groups = [], placed = [];
+            SRC_MAIN.forEach(function (key) { (Array.isArray(roles[key]) ? roles[key] : []).forEach(function (x) { x = parseInt(x, 10); if (persons.indexOf(x) !== -1 && mainIds.indexOf(x) === -1) mainIds.push(x); }); });
+            SRC_GROUPS[type].forEach(function (g) {
+                var ids = (Array.isArray(roles[g[0]]) ? roles[g[0]] : []).map(function (x) { return parseInt(x, 10); }).filter(function (x) { return persons.indexOf(x) !== -1 && placed.indexOf(x) === -1; });
+                ids.forEach(function (x) { placed.push(x); });
+                if (ids.length) groups.push({ label: g[1], ids: ids });
+            });
+            var rest = persons.filter(function (x) { return placed.indexOf(x) === -1; });
+            if (rest.length) groups.push({ label: groups.length ? "Inne osoby w akcie" : "Osoby", ids: rest });
+            var names = persons.map(function (id) { return peopleById[id].name; });
+            var title = clean(r.title, 160) || (SRC_LABEL[type] + " – " + names.slice(0, type === "marriage" ? 2 : 1).join(" i "));
+            var it = {
+                srcId: clean(r.id, 12), id: isId ? k : "", url: url, type: type, title: title, album: SRC_LABEL[type], date: clean(r.date, 40), place: clean(r.place, 160), lang: clean(r.lang, 30),
+                desc: clean(r.comment, 3000), transcript: clean(r.transcript, 12000), refSite: clean(r.refSite, 80), refUrl: safeUrl(r.refUrl), signature: clean(r.signature, 300),
+                people: persons, mainIds: mainIds, groups: groups, boxes: {}, names: names
+            };
+            var lines = {};
+            persons.forEach(function (id) { personLines(peopleById[id]).forEach(function (l) { lines[l] = 1; }); });
+            it.lines = Object.keys(lines).map(Number);
+            it.hay = fold([it.title, it.place, it.date, it.refSite, it.signature, it.desc, names.join(" "), persons.map(function (id) { return peopleById[id].maiden; }).join(" ")].join(" "));
+            return it;
+        }).filter(Boolean);
+        srcItems.forEach(function (it) { it.people.forEach(function (id) { srcCount[id] = (srcCount[id] || 0) + 1; }); });
+        var srShown = [], srSort = "name", srType = "";
+        function srcSort(list, focus) {
+            return list.slice().sort(function (a, b) {
+                var ma = a.mainIds.indexOf(focus) !== -1 ? 0 : 1, mb = b.mainIds.indexOf(focus) !== -1 ? 0 : 1;
+                if (ma !== mb) return ma - mb;
+                if (SRC_ORDER[a.type] !== SRC_ORDER[b.type]) return SRC_ORDER[a.type] - SRC_ORDER[b.type];
+                var ka = dateKey(a.date), kb = dateKey(b.date);
+                return (ka == null ? 1e9 : ka) - (kb == null ? 1e9 : kb) || a.title.localeCompare(b.title, "pl");
+            });
+        }
+        function surnameKey(p) { var w = p.name.split(/\s+/); return fold(w[w.length - 1] + " " + w[0]); }
+        function srPass(it) {
+            var famKeys = Object.keys(famSel).map(Number);
+            return (!srType || it.type === srType) && (!famKeys.length || famKeys.some(function (k) { return it.lines.indexOf(k) !== -1; }));
+        }
+        function srRenderChips() {
+            var box = $("srChips"); box.innerHTML = "";
+            [["", "Wszystkie"], ["birth", SRC_PLURAL.birth], ["marriage", SRC_PLURAL.marriage], ["death", SRC_PLURAL.death], ["other", "Inne"]].forEach(function (c) {
+                var n = c[0] ? srcItems.filter(function (it) { return it.type === c[0]; }).length : srcItems.length;
+                if (c[0] && !n) return;
+                var b = mk("button", "chip" + (srType === c[0] ? " active" : ""), c[1] + " (" + n + ")"); b.type = "button";
+                b.addEventListener("click", function () { srType = c[0]; srRender(); });
+                box.appendChild(b);
+            });
+        }
+        function srRender() {
+            srRenderChips(); renderActive();
+            var q = fold(query), inFolder = persons.length > 0;
+            $("srPeople").hidden = inFolder; $("srGrid").hidden = !inFolder; $("srHead").hidden = !inFolder; $("srSortBox").hidden = inFolder; $("srNone").hidden = true;
+            if (!srcItems.length) { $("srBar").hidden = true; $("srCount").textContent = ""; $("srPeople").hidden = true; $("srNone").hidden = false; $("srNone").textContent = "Nie dodano jeszcze żadnych metryk ani źródeł."; return; }
+            if (!inFolder) {
+                var byP = {};
+                srcItems.forEach(function (it) { if (srPass(it)) it.people.forEach(function (id) { byP[id] = 1; }); });
+                var famKeys = Object.keys(famSel).map(Number);
+                var list = Object.keys(byP).map(Number).map(function (id) { return peopleById[id]; }).filter(function (p) {
+                    if (famKeys.length && !famKeys.some(function (k) { return personLines(p).indexOf(k) !== -1; })) return false;
+                    return !q || fold(p.name + " " + (p.maiden || "")).indexOf(q) !== -1;
+                });
+                var cnt = {}; list.forEach(function (p) { cnt[p.id] = srcItems.filter(function (it) { return srPass(it) && it.people.indexOf(p.id) !== -1; }).length; });
+                list.sort(function (a, b) { return srSort === "count" ? (cnt[b.id] - cnt[a.id]) || surnameKey(a).localeCompare(surnameKey(b), "pl") : surnameKey(a).localeCompare(surnameKey(b), "pl"); });
+                $("srCount").textContent = list.length + " " + plOsoba(list.length) + " z folderem źródeł";
+                var host = $("srPeople"); host.innerHTML = "";
+                if (!list.length) { $("srNone").hidden = false; $("srNone").textContent = "Żadna osoba nie pasuje do wybranych filtrów."; }
+                list.forEach(function (p) {
+                    var all = srcSort(srcItems.filter(function (it) { return srPass(it) && it.people.indexOf(p.id) !== -1; }), p.id);
+                    var b = mk("button", "sr-person"); b.type = "button"; b.style.setProperty("--c", dotColor(p));
+                    b.appendChild(mk("b", "", p.name));
+                    var yrs = lifeYears(p); if (yrs) b.appendChild(mk("small", "", yrs));
+                    b.appendChild(mk("span", "cnt", "📁 " + all.length + " " + plSkan(all.length)));
+                    var th = mk("div", "th");
+                    all.slice(0, 3).forEach(function (it) { var sp = mk("span"); sp.appendChild(galImg(it, 240)); th.appendChild(sp); });
+                    b.appendChild(th);
+                    b.addEventListener("click", function () { persons = [p.id]; renderGrid(); window.scrollTo({ top: Math.max(0, $("gTabs").getBoundingClientRect().top + window.pageYOffset - 70) }); });
+                    host.appendChild(b);
+                });
+            } else {
+                var all0 = srcItems.filter(function (it) { return srPass(it) && persons.every(function (id) { return it.people.indexOf(id) !== -1; }); });
+                var shown = srcSort(all0.filter(function (it) { return !q || it.hay.indexOf(q) !== -1; }), persons[0]);
+                srShown = shown;
+                var head = $("srHead"); head.innerHTML = "";
+                var back = mk("button", "btn ghost", "← Wszystkie osoby"); back.type = "button"; back.addEventListener("click", function () { persons = []; renderGrid(); });
+                head.appendChild(back);
+                if (persons.length === 1) {
+                    var p0 = peopleById[persons[0]];
+                    head.appendChild(mk("h3", "", "📁 " + p0.name));
+                    var y0 = lifeYears(p0); if (y0) head.appendChild(mk("small", "", y0));
+                    var tr = mk("a", "btn ghost", "Pokaż w drzewie"); tr.href = "index.html?osoba=" + p0.id + "#drzewo"; head.appendChild(tr);
+                } else head.appendChild(mk("h3", "", "Skany z udziałem: " + persons.map(function (id) { return peopleById[id].name; }).join(", ")));
+                $("srCount").textContent = shown.length + " " + plSkan(shown.length) + (shown.length !== all0.length ? " (z " + all0.length + ")" : "");
+                var grid = $("srGrid"); grid.innerHTML = "";
+                if (!shown.length) { $("srNone").hidden = false; $("srNone").textContent = "Brak skanów pasujących do wybranych filtrów."; }
+                shown.forEach(function (it, i) {
+                    var card = mk("button", "g-card"); card.type = "button"; card.setAttribute("data-i", i);
+                    var ph = mk("div", "ph"); ph.appendChild(galImg(it, 500)); ph.appendChild(mk("span", "sr-badge", SRC_LABEL[it.type]));
+                    var cap = mk("div", "cap");
+                    cap.appendChild(mk("p", "t", it.title));
+                    cap.appendChild(mk("p", "m", [dateLabel(it), it.place].filter(Boolean).join(" · ")));
+                    cap.appendChild(mk("p", "p", it.refSite ? "Źródło: " + it.refSite : ""));
+                    card.appendChild(ph); card.appendChild(cap); grid.appendChild(card);
+                });
+            }
+        }
+        function showTab(which) {
+            var src = which === "src";
+            tabMode = src ? "src" : "photos";
+            document.body.classList.toggle("mode-src", src);
+            $("tabPhotos").classList.toggle("active", !src); $("tabSrc").classList.toggle("active", src);
+            $("tabPhotos").setAttribute("aria-selected", String(!src)); $("tabSrc").setAttribute("aria-selected", String(src));
+            $("q").placeholder = src ? "Szukaj osoby lub dokumentu…" : "Szukaj osoby lub zdjęcia…";
+            $("q").setAttribute("aria-label", $("q").placeholder);
+            try { history.replaceState(null, "", baseUrl() + (src ? "?zakladka=zrodla" : "")); } catch (e) {}
+            $("lead").textContent = src
+                ? "Skany ksiąg metrykalnych (akty urodzenia, ślubu i zgonu), wycinki z gazet i inne dokumenty źródłowe. Wybierz osobę (lub wpisz ją w wyszukiwarce), aby zobaczyć jej folder: skany, źródło i transkrypcję. Wybrana osoba zostaje po przełączeniu na „Fotografie”."
+                : "Archiwalne fotografie przodków, spotkań rodzinnych oraz pamiątek historycznych. Kliknij zdjęcie, aby je powiększyć i przeczytać opis; strzałkami lub klawiszami ← → przełączasz zdjęcia.";
+            renderTags(); renderGrid();
+        }
+        $("tabPhotos").addEventListener("click", function () { if (tabMode !== "photos") showTab("photos"); });
+        $("tabSrc").addEventListener("click", function () { if (tabMode !== "src") showTab("src"); });
+        $("srGrid").addEventListener("click", function (e) {
+            var c = e.target.closest(".g-card");
+            if (c) lbOpen(srShown, Number(c.getAttribute("data-i")), c);
+        });
+        $("srSort").addEventListener("change", function () { srSort = this.value; srRender(); });
+
         if (folderId) { $("folderLink").href = "https://drive.google.com/drive/folders/" + folderId; $("folderLink").hidden = false; }
-        if (items.length) {
+        if (items.length || srcItems.length) {
             var wantedPerson = parseInt((/[?&]osoba=(\d+)/.exec(location.search) || [])[1], 10);
             if (wantedPerson && peopleById[wantedPerson]) persons = [wantedPerson];
             renderChips();
@@ -899,7 +1113,43 @@
         }
 
         /* ---------- podgląd powiększony z panelem opisu ---------- */
+        function lbW(it) { return it.srcId ? 3200 : 2800; }          // większa rozdzielczość, żeby dało się przybliżać
         var lbBox = $("lb"), lbState = { list: [], i: 0, opener: null };
+        function srcLogo(it) {                                  // logo serwisu: najpierw własny plik logo-zrodla/<nazwa>.png, potem ikona strony serwisu, a gdy jej nie ma – nic
+            var host = ""; try { host = new URL(it.refUrl).hostname; } catch (e) {}
+            var slug = fold(it.refSite).replace(/[^a-z0-9]+/g, "");
+            var srcs = [];
+            if (slug) srcs.push("logo-zrodla/" + slug + ".png");
+            if (host) srcs.push("https://www.google.com/s2/favicons?domain=" + encodeURIComponent(host) + "&sz=64");
+            if (!srcs.length) return null;
+            var img = document.createElement("img"), k = 0;
+            img.className = "lb-srclogo"; img.alt = ""; img.referrerPolicy = "no-referrer"; img.decoding = "async";
+            img.addEventListener("error", function () { k++; if (k < srcs.length) img.src = srcs[k]; else img.remove(); });
+            img.src = srcs[0];
+            return img;
+        }
+        function lbSource(it) {                                // metryki / źródła: miejsce, język, sygnatura, link do serwisu, transkrypcja
+            var sb = $("lbSrc"), isSrc = !!it.srcId;
+            sb.innerHTML = "";
+            [["Miejsce", it.place], ["Język aktu", it.lang], ["Sygnatura", it.signature]].forEach(function (r) {
+                if (!r[1]) return;
+                var p = document.createElement("p"); p.className = "lb-srcline";
+                var b = document.createElement("b"); b.textContent = r[0] + ": "; p.appendChild(b); p.appendChild(document.createTextNode(r[1])); sb.appendChild(p);
+            });
+            if (it.refUrl) {
+                var a = document.createElement("a"); a.className = "lb-srclink"; a.href = it.refUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
+                var lg = srcLogo(it); if (lg) a.appendChild(lg);
+                a.appendChild(document.createTextNode("Zobacz w: " + (it.refSite || "serwisie źródłowym") + " ↗")); sb.appendChild(a);
+            } else if (it.refSite) {
+                var p2 = document.createElement("p"); p2.className = "lb-srcline"; var b2 = document.createElement("b"); b2.textContent = "Serwis: "; p2.appendChild(b2); p2.appendChild(document.createTextNode(it.refSite)); sb.appendChild(p2);
+            }
+            $("lbSrcBox").hidden = !(isSrc && sb.firstChild);
+            $("lbTrans").textContent = it.transcript || "";
+            $("lbTransBox").hidden = !(isSrc && it.transcript);
+            $("lbPeopleBox").querySelector("h4").textContent = isSrc ? "Osoby w dokumencie" : "Osoby na zdjęciu";
+            var sh = $("lbShare"); sh.removeAttribute("data-l"); sh.textContent = isSrc ? "\uD83D\uDD17 Udostępnij dokument" : "\uD83D\uDD17 Udostępnij zdjęcie";
+            $("lbHint").textContent = isSrc ? "Kliknij osobę, aby ją pokazać w drzewie." : "Kliknij osobę, aby zobaczyć ją na zdjęciu.";
+        }
         function lbShow(i) {
             var n = lbState.list.length;
             if (!n) return;
@@ -910,12 +1160,12 @@
             img.classList.add("loading");
             img.onload = function () { img.classList.remove("loading"); if (lbSel) lbDrawFrame(); };
             img.onerror = function () {
-                var a = galAlt(it, 2000);
+                var a = galAlt(it, lbW(it));
                 if (a && !img.getAttribute("data-alt")) { img.setAttribute("data-alt", "1"); img.src = a; }
                 else img.classList.remove("loading");
             };
             img.alt = galTitle(it);
-            img.src = galUrl(it, 2000);
+            img.src = galUrl(it, lbW(it));
 
             $("lbAlbum").textContent = it.album || "";
             $("lbAlbum").hidden = !it.album;
@@ -924,9 +1174,10 @@
             $("lbDate").hidden = !it.date;
             $("lbDesc").textContent = it.desc || "";
             $("lbDescBox").hidden = !it.desc;
+            lbSource(it);
             var box = $("lbPeople");
             box.innerHTML = "";
-            it.people.forEach(function (id) {
+            function lbChip(id) {
                 var p = peopleById[id];
                 var a = document.createElement("button");
                 a.type = "button";
@@ -936,8 +1187,14 @@
                 a.setAttribute("aria-pressed", "false");
                 a.title = "Pokaż osobę na zdjęciu";
                 a.style.setProperty("--c", dotColor(p));
-                box.appendChild(a);
+                return a;
+            }
+            box.classList.toggle("grouped", !!it.groups);
+            if (it.groups) it.groups.forEach(function (g) {
+                var h = document.createElement("p"); h.className = "lb-grp"; h.textContent = g.label; box.appendChild(h);
+                var w = document.createElement("div"); w.className = "lb-chips"; g.ids.forEach(function (id) { w.appendChild(lbChip(id)); }); box.appendChild(w);
             });
+            else it.people.forEach(function (id) { box.appendChild(lbChip(id)); });
             $("lbPeopleBox").hidden = !it.people.length;
             lbSel = 0;
             lbDrawFrame();
@@ -947,7 +1204,7 @@
             open.textContent = it.id ? "Otwórz w Dysku Google ↗" : "Otwórz oryginał ↗";
             $("lbCount").textContent = (i + 1) + " / " + n;
             $("lbPrev").hidden = $("lbNext").hidden = n < 2;
-            if (n > 1) [i + 1, i - 1].forEach(function (k) { var o = lbState.list[(k + n) % n]; if (o) { var pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.src = galUrl(o, 2000); } });
+            if (n > 1) [i + 1, i - 1].forEach(function (k) { var o = lbState.list[(k + n) % n]; if (o) { var pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.src = galUrl(o, lbW(o)); } });
         }
         function placeLabel(box, stage, lowAt) {              // etykieta ramki: środek etykiety = środek górnej krawędzi ramki, ale nie wychodzi poza zdjęcie
             var sp = box.querySelector("span");
@@ -976,7 +1233,7 @@
             $("lbTree").href = "index.html?osoba=" + p.id + "#drzewo";
             var r = it.boxes && it.boxes[lbSel];
             $("lbTree").hidden = false;
-            if (!r) { $("lbNote").hidden = false; return; }
+            if (!r) { $("lbNote").hidden = !!it.srcId; return; }
             fr.style.left = (r[0] * 100) + "%"; fr.style.top = (r[1] * 100) + "%";
             fr.style.width = (r[2] * 100) + "%"; fr.style.height = (r[3] * 100) + "%";
             fr.style.setProperty("--c", dotColor(p));
@@ -1011,6 +1268,7 @@
     function baseUrl() { return location.href.split(/[?#]/)[0]; }
         $("lbShare").addEventListener("click", function () {
             var it = lbState.list[lbState.i]; if (!it) return;
+            if (it.srcId) { shareLink(baseUrl() + "?zakladka=zrodla&osoba=" + (persons[0] || it.people[0] || "") + "&akt=" + it.srcId, this, it.title || "Dokument"); return; }
             shareLink(baseUrl() + "?zdjecie=" + encodeURIComponent(it.id || it.url), this, it.title || "Zdjęcie");
         });
         function lbOpen(list, i, opener) {
@@ -1044,10 +1302,87 @@
             else if (e.key === "ArrowLeft") { e.preventDefault(); lbShow(lbState.i - 1); }
             else if (e.key === "ArrowRight") { e.preventDefault(); lbShow(lbState.i + 1); }
         });
+
+        if (/[?&]zakladka=zrodla/.test(location.search)) {
+            var wa = (/[?&]akt=(s\d+)/.exec(location.search) || [])[1], wItem = null;
+            if (wa) srcItems.forEach(function (it) { if (it.srcId === wa) wItem = it; });
+            var wp = parseInt((/[?&]osoba=(\d+)/.exec(location.search) || [])[1], 10);
+            if (!wp && wItem) wp = wItem.mainIds[0] || wItem.people[0];
+            if (wp && peopleById[wp]) persons = [wp];
+            showTab("src");
+            if (wItem) { var wi2 = srShown.indexOf(wItem); if (wi2 >= 0) lbOpen(srShown, wi2, null); }
+        }
+        /* ---------- powiększanie w podglądzie: kółko myszy, przyciski + / − / 0, podwójne kliknięcie, przeciąganie, szczypanie palcami ---------- */
+        (function () {
+            var main = $("lbMain"), stage = $("lbStage"), img = $("lbImg"), box = $("lb");
+            var s = 1, tx = 0, ty = 0, MAX = 8, pts = {}, drag = null, pinch = null;
+            function apply() {
+                stage.style.transform = (s === 1 && !tx && !ty) ? "" : "translate(" + tx + "px," + ty + "px) scale(" + s + ")";
+                stage.classList.toggle("zoomed", s > 1.001);
+                window.__lbZoomed = s > 1.001;
+                $("lbZoomPct").textContent = Math.round(s * 100) + "%";
+            }
+            function reset() { s = 1; tx = 0; ty = 0; apply(); }
+            function clamp() {
+                var mx = s * stage.offsetWidth / 2, my = s * stage.offsetHeight / 2;
+                tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+            }
+            function zoomAt(ns, cx, cy) {
+                ns = Math.max(1, Math.min(MAX, ns));
+                if (ns === s) return;
+                var r = stage.getBoundingClientRect(), ccx = r.left + r.width / 2 - tx, ccy = r.top + r.height / 2 - ty, k = ns / s;
+                tx = (cx - ccx) - k * ((cx - ccx) - tx); ty = (cy - ccy) - k * ((cy - ccy) - ty);
+                s = ns;
+                if (s <= 1.001) { s = 1; tx = 0; ty = 0; }
+                clamp(); apply();
+            }
+            function centre() { var r = main.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+            main.addEventListener("wheel", function (e) {
+                e.preventDefault();
+                var d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+                zoomAt(s * Math.exp(-d * 0.0018), e.clientX, e.clientY);
+            }, { passive: false });
+            stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
+            stage.addEventListener("dblclick", function (e) { if (s > 1.001) reset(); else zoomAt(2.5, e.clientX, e.clientY); });
+            stage.addEventListener("pointerdown", function (e) {
+                pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+                var ids = Object.keys(pts);
+                if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: s }; drag = null; }
+                else if (s > 1.001) { drag = { x: e.clientX, y: e.clientY, tx: tx, ty: ty }; stage.classList.add("panning"); }
+                try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+            });
+            stage.addEventListener("pointermove", function (e) {
+                if (!pts[e.pointerId]) return;
+                pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+                var ids = Object.keys(pts);
+                if (pinch && ids.length === 2) {
+                    var a = pts[ids[0]], b = pts[ids[1]];
+                    zoomAt(pinch.s * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2);
+                } else if (drag) { tx = drag.tx + (e.clientX - drag.x); ty = drag.ty + (e.clientY - drag.y); clamp(); apply(); }
+            });
+            function up(e) {
+                delete pts[e.pointerId]; pinch = null;
+                var ids = Object.keys(pts);
+                if (ids.length === 1 && s > 1.001) drag = { x: pts[ids[0]].x, y: pts[ids[0]].y, tx: tx, ty: ty }; else { drag = null; stage.classList.remove("panning"); }
+            }
+            stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+            $("lbZoomIn").addEventListener("click", function () { var c = centre(); zoomAt(s * 1.4, c[0], c[1]); });
+            $("lbZoomOut").addEventListener("click", function () { var c = centre(); zoomAt(s / 1.4, c[0], c[1]); });
+            $("lbZoomReset").addEventListener("click", reset);
+            document.addEventListener("keydown", function (e) {
+                if (box.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+                var c = centre();
+                if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(s * 1.4, c[0], c[1]); }
+                else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomAt(s / 1.4, c[0], c[1]); }
+                else if (e.key === "0") { e.preventDefault(); reset(); }
+            });
+            new MutationObserver(reset).observe(img, { attributes: true, attributeFilter: ["src"] });      // nowe zdjęcie: widok od początku
+            new MutationObserver(function () { if (box.hidden) reset(); }).observe(box, { attributes: true, attributeFilter: ["hidden"] });
+        })();
         var lbTouch = null;
         $("lbMain").addEventListener("touchstart", function (e) { lbTouch = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
         $("lbMain").addEventListener("touchend", function (e) {
-            if (lbTouch == null) return;
+            if (lbTouch == null || window.__lbZoomed) { lbTouch = null; return; }
             var dx = e.changedTouches[0].clientX - lbTouch;
             if (Math.abs(dx) > 50) lbShow(lbState.i + (dx < 0 ? 1 : -1));
             lbTouch = null;

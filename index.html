@@ -291,7 +291,7 @@
         nav a.home { border-bottom-color: var(--accent); }
         body.tree-only nav a.home { border-bottom-color: transparent; }
         body.tree-only nav a.tree-link { border-bottom-color: var(--accent); }
-        body.tree-only #biografie, body.tree-only #urodziny, body.tree-only #galeria, body.tree-only #groby,
+        body.tree-only #biografie, body.tree-only #urodziny, body.tree-only #galeria, body.tree-only #groby, body.tree-only #zrodla,
         body.tree-only #drzewo > h2 { display: none; }
         /* strona „Drzewo genealogiczne”: nagłówek i menu bez zmian; drzewo ma pełną wysokość, a strona przewija się w dół (bez powiększania) */
         body.tree-only:not(.tree-full) { background: #fff; background-image: none; }
@@ -478,7 +478,8 @@
         .gal-meta { margin: 0.25rem 0 0; font: 0.82rem sans-serif; color: var(--muted); min-height: 1.2em; }
         .gal-wrap .bio-arrow { top: 75px; }
 
-        body:not(.admin) #groby.no-graves { display: none; }
+        body:not(.admin) #groby.no-graves, body:not(.admin) #zrodla.no-sources { display: none; }
+        #zrodla .gal-card { text-decoration: none; color: inherit; display: block; }
         #groby .gal-card { text-decoration: none; color: inherit; display: block; }
 
         /* ---------- Urodziny (przewijany pasek) ---------- */
@@ -531,6 +532,16 @@
         .lb-chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c, #999); }
         .lb-chip:hover { border-color: var(--ink); }
         /* ramka osoby na zdjęciu */
+        .lb-main { overflow: hidden; }
+        .lb-stage { touch-action: none; transform-origin: 50% 50%; }
+        .lb-stage img { -webkit-user-drag: none; user-select: none; }
+        .lb-stage.zoomed { cursor: grab; }
+        .lb-stage.panning { cursor: grabbing; }
+        .lb-nav, .lb-count { z-index: 5; }
+        .lb-zoom { position: absolute; left: 14px; bottom: 12px; z-index: 6; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(20, 24, 32, 0.78); color: #fff; font: 600 0.78rem sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+        .lb-zoom button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: #fff; font: 600 1.05rem/1 sans-serif; cursor: pointer; }
+        .lb-zoom button:hover, .lb-zoom button:focus-visible { background: rgba(255, 255, 255, 0.18); outline: none; }
+        .lb-zoom span { min-width: 3.1em; text-align: center; }
         .lb-stage { position: relative; display: flex; max-width: 100%; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
         .lb-stage img { box-shadow: none !important; border-radius: 0 !important; display: block; }
         .lb-frame { position: absolute; border: 3px solid var(--c, #fff); border-radius: 4px; box-shadow: 0 0 0 100vmax rgba(8, 12, 20, 0.55), 0 0 12px 2px rgba(0, 0, 0, 0.35); pointer-events: none; animation: lbFrameIn 0.25s ease-out; }
@@ -814,6 +825,10 @@
         .fact dd { margin: 0; text-align: right; font-weight: 600; }
         .fact dd small { display: block; font-weight: normal; color: var(--muted); font-size: 0.78rem; }
         .pbio { margin: 1rem 0 0; font: 0.95rem/1.6 Georgia, serif; }
+        .psrc-b { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.15rem 0.3rem; background: rgba(20, 30, 50, 0.78); color: #fff; font: 600 0.62rem/1.2 sans-serif; text-align: center; }
+        .gr-pick img.doc { object-fit: contain; background: #fff; }
+        #srRoles .sr-role { margin-bottom: 0.8rem; }
+        #srRoles .sr-role > label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
         .pgrave { margin-top: 1.2rem; }
         .pgrave h4 { margin: 0 0 0.5rem; font-size: 0.78rem; font-weight: 600; color: var(--muted); letter-spacing: 0.4px; }
         .pgrave-a { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.6rem; margin-bottom: 0.5rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); text-decoration: none; transition: box-shadow 0.15s, border-color 0.15s; }
@@ -1021,6 +1036,7 @@
         label.chk input { width: auto; margin: 0; }
     </style>
     <script src="noc.js"></script>
+    <script src="jezyk.js"></script>
 </head>
 <body>
     <div id="parallaxBg" aria-hidden="true"></div>
@@ -1183,6 +1199,24 @@
             <p class="bio-empty admin-only" id="grvEmpty">Nie dodano jeszcze żadnych grobów. Dodaj je w panelu administratora (zakładka „Groby”) – bez grobów ta sekcja jest ukryta dla odwiedzających.</p>
         </section>
 
+        <!-- METRYKI / ŹRÓDŁA -->
+        <section id="zrodla" class="no-sources">
+            <h2>Metryki / Źródła</h2>
+            <p>Skany ksiąg metrykalnych, wycinki z gazet i inne dokumenty źródłowe, na których opiera się to drzewo. Kliknij skan, aby zobaczyć go w powiększeniu razem ze źródłem i transkrypcją.</p>
+
+            <div class="bio-head">
+                <span class="bio-count" id="srcCount"></span>
+                <a class="btn ghost" href="galeria.html?zakladka=zrodla">Wszystkie źródła →</a>
+            </div>
+
+            <div class="bio-wrap gal-wrap" id="srcWrap">
+                <button type="button" class="bio-arrow prev" id="srcPrev" aria-label="Przewiń w lewo" hidden>&#8249;</button>
+                <div class="gal-strip" id="srcStrip" role="list" aria-label="Metryki i źródła"></div>
+                <button type="button" class="bio-arrow next" id="srcNext" aria-label="Przewiń w prawo" hidden>&#8250;</button>
+            </div>
+            <p class="bio-empty admin-only" id="srcEmpty">Nie dodano jeszcze żadnych skanów. Dodaj je w panelu administratora (zakładka „Metryki / Źródła”) – bez skanów ta sekcja jest ukryta dla odwiedzających.</p>
+        </section>
+
         <!-- URODZINY -->
         <section id="urodziny">
             <h2>Urodziny w rodzinie</h2>
@@ -1209,6 +1243,7 @@
     <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
         <div class="lb-main" id="lbMain">
             <div class="lb-count" id="lbCount"></div>
+            <div class="lb-zoom" id="lbZoom" role="group" aria-label="Powiększenie"><button type="button" id="lbZoomOut" aria-label="Pomniejsz" title="Pomniejsz (−)">&minus;</button><span id="lbZoomPct">100%</span><button type="button" id="lbZoomIn" aria-label="Powiększ" title="Powiększ (+) – albo przewiń kółkiem myszy / ściśnij palcami">+</button><button type="button" id="lbZoomReset" aria-label="Dopasuj do okna" title="Dopasuj do okna (0)">&#10530;</button></div>
             <button type="button" class="lb-nav prev" id="lbPrev" aria-label="Poprzednie zdjęcie">&#8249;</button>
             <figure class="lb-fig"><span class="lb-stage" id="lbStage"><img id="lbImg" alt="" referrerpolicy="no-referrer"><span class="lb-frame" id="lbFrame" hidden><span id="lbFrameName"></span></span></span></figure>
             <button type="button" class="lb-nav next" id="lbNext" aria-label="Następne zdjęcie">&#8250;</button>
@@ -1258,6 +1293,7 @@
             <dl class="facts" id="pFacts"></dl>
             <p class="pbio" id="pBio"></p>
             <div class="pgal" id="pGal" hidden></div>
+            <div class="pgal" id="pSrc" hidden></div>
             <div class="pgrave" id="pGrave" hidden></div>
             <div class="relatives" id="pRelatives"></div>
             <div class="adm-actions admin-only" id="pAdmin">
@@ -1327,6 +1363,7 @@
                     <button type="button" class="tab active" id="tabPeople">Osoby</button>
                     <button type="button" class="tab" id="tabGallery">Galeria</button>
                     <button type="button" class="tab" id="tabGraves">Groby</button>
+                    <button type="button" class="tab" id="tabSources">Metryki / Źródła</button>
                 </div>
 
                 <div id="admList">
@@ -1464,6 +1501,72 @@
                         <table class="adm-table">
                             <thead><tr><th>Zdjęcie</th><th>Grób i cmentarz</th><th>Pochowani</th><th></th></tr></thead>
                             <tbody id="grRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="admSources" hidden>
+                    <p class="adm-note">Metryki i inne źródła (akty urodzenia, ślubu, zgonu, wycinki z gazet) to <b>osobna lista</b> – nie trafia do galerii zdjęć. Każdy skan pojawia się w folderze („Metryki / Źródła”) każdej osoby, którą w nim wskażesz. Skany bierzesz z <b>osobnego folderu</b> na Dysku Google. Po zmianach kliknij „Eksportuj dane”.</p>
+                    <div class="fgrid">
+                        <div class="fld full">
+                            <label for="srFolder">Folder ze skanami (Dysk Google)</label>
+                            <input type="text" id="srFolder" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off">
+                        </div>
+                        <div class="fld full">
+                            <label for="srKey">Klucz API Dysku Google (ten sam co w zakładce „Galeria”; zostaje tylko w tej przeglądarce)</label>
+                            <input type="text" id="srKey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="adm-toolbar" style="margin-top:.8rem">
+                        <button type="button" class="sbtn primary" id="srNew">+ Dodaj skan</button>
+                        <button type="button" class="sbtn" id="srLoad">Wczytaj pliki z folderu</button>
+                        <span class="g-status" id="srStatus" role="status"></span>
+                    </div>
+                    <p class="lib-info">Folder musi być udostępniony („Każda osoba mająca link” – Przeglądający). „Wczytaj pliki z folderu” pobiera tylko listę do wyboru. Bez klucza API możesz wkleić link do pliku ręcznie.</p>
+
+                    <div class="g-addbox" id="srEditor" hidden>
+                        <div class="fgrid">
+                            <div class="fld"><label for="srType">Rodzaj skanu</label>
+                                <select id="srType"><option value="birth">Akt urodzenia</option><option value="marriage">Akt ślubu</option><option value="death">Akt zgonu</option><option value="other">Inne (wycinek, dokument…)</option></select></div>
+                            <div class="fld"><label for="srDate">Data aktu / publikacji</label><input type="text" id="srDate" maxlength="40" placeholder="np. 12.06.1899 albo 1925" autocomplete="off"></div>
+                            <div class="fld full"><label for="srTitle">Tytuł (opcjonalnie – bez niego powstanie automatycznie, np. „Akt urodzenia – Jan Tuteja”)</label><input type="text" id="srTitle" maxlength="160" autocomplete="off"></div>
+                            <div class="fld full"><label for="srPlace">Miejsce / parafia / gazeta (opcjonalnie)</label><input type="text" id="srPlace" maxlength="160" placeholder="np. parafia św. Klemensa w Wieliczce" autocomplete="off"></div>
+                            <div class="fld full">
+                                <label>Plik skanu</label>
+                                <div class="gr-slots" id="srSlot"></div>
+                                <div class="adm-toolbar" style="margin-top:.5rem">
+                                    <button type="button" class="sbtn" id="srPickBtn">Wybierz z folderu…</button>
+                                    <input type="text" id="srLink" placeholder="albo wklej link do pliku z Dysku Google" autocomplete="off" style="flex:1;min-width:200px">
+                                    <button type="button" class="sbtn" id="srLinkSet">Ustaw link</button>
+                                </div>
+                                <div class="gr-pick" id="srPick" hidden></div>
+                            </div>
+                            <div class="fld full" id="srRoles"></div>
+                            <div class="fld"><label for="srSite">Źródło skanu (serwis)</label>
+                                <select id="srSite"><option value="">— brak —</option><option>Skanoteka</option><option>Szukajwarchiwach</option><option>CAAK</option><option>Jagiellońska Biblioteka Cyfrowa</option><option value="__inne">Inne…</option></select></div>
+                            <div class="fld" id="srSiteOtherBox" hidden><label for="srSiteOther">Nazwa serwisu / biblioteki</label><input type="text" id="srSiteOther" maxlength="80" autocomplete="off"></div>
+                            <div class="fld full"><label for="srUrl">Link do skanu w serwisie źródłowym</label><input type="text" id="srUrl" maxlength="400" placeholder="https://www.szukajwarchiwach.gov.pl/…" autocomplete="off"></div>
+                            <div class="fld full"><label for="srSig">Sygnatura / zespół / numer aktu (opcjonalnie)</label><input type="text" id="srSig" maxlength="300" placeholder="np. zesp. 29/… sygn. 123, akt nr 45" autocomplete="off"></div>
+                            <div class="fld"><label for="srLang">Język aktu</label>
+                                <select id="srLang"><option value="">— nie podano —</option><option>polski</option><option>rosyjski</option><option>łaciński</option><option>niemiecki</option><option>inny</option></select></div>
+                            <div class="fld full"><label for="srComment">Komentarz (opcjonalnie)</label><textarea id="srComment" rows="3" maxlength="3000"></textarea></div>
+                            <div class="fld full"><label for="srTrans">Transkrypcja / tłumaczenie (np. akty w języku rosyjskim)</label><textarea id="srTrans" rows="6" maxlength="12000"></textarea></div>
+                        </div>
+                        <div class="form-actions" style="margin-top:.8rem;padding-top:.8rem">
+                            <button type="button" class="sbtn primary" id="srSave">Zapisz skan</button>
+                            <button type="button" class="sbtn" id="srCancel">Anuluj</button>
+                        </div>
+                    </div>
+
+                    <div class="adm-toolbar" style="margin-top:.6rem">
+                        <select id="srFType" aria-label="Filtr: rodzaj"><option value="">Wszystkie rodzaje</option><option value="birth">Akty urodzenia</option><option value="marriage">Akty ślubu</option><option value="death">Akty zgonu</option><option value="other">Inne</option></select>
+                        <input type="search" id="srFQ" placeholder="Szukaj skanu lub osoby…" aria-label="Szukaj skanu" autocomplete="off">
+                    </div>
+                    <p class="lib-info"><span id="srInfo"></span></p>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table">
+                            <thead><tr><th>Skan</th><th>Rodzaj i tytuł</th><th>Osoby</th><th></th></tr></thead>
+                            <tbody id="srRows"></tbody>
                         </table>
                     </div>
                 </div>
@@ -1830,7 +1933,7 @@
                     return rec;
                 }
                 make(SRC, "male");
-                return { version: 1, rootId: 1, nextId: nid + 1, people: people, marriages: marriages, gallery: { folderUrl: DEFAULT_FOLDER_URL, items: [] }, graves: { folderUrl: DEFAULT_GRAVES_FOLDER, items: [] } };
+                return { version: 1, rootId: 1, nextId: nid + 1, people: people, marriages: marriages, gallery: { folderUrl: DEFAULT_FOLDER_URL, items: [] }, graves: { folderUrl: DEFAULT_GRAVES_FOLDER, items: [] }, sources: { folderUrl: DEFAULT_SOURCES_FOLDER, items: [] } };
             }
 
             /* ---------- czyszczenie i sprawdzanie danych (seed, dane.js, import, kopia lokalna) ---------- */
@@ -1859,6 +1962,7 @@
             }
             var DEFAULT_FOLDER_URL = "https://drive.google.com/drive/folders/1y1DfEpl5tj8DigdmCUcrGNjYY3lA1Dy7";
             var DEFAULT_GRAVES_FOLDER = "https://drive.google.com/drive/folders/1EK0JHYQhBmZdr6V-StT-O8kTgVE_sxBe";
+            var DEFAULT_SOURCES_FOLDER = "https://drive.google.com/drive/folders/1xudcGuKwTgtDAmJeLMNRiR6UGg6oHKsd";
             function driveFolderId(url) {
                 var m = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(url || "") || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(url || "");
                 return m ? m[1] : "";
@@ -1922,6 +2026,48 @@
                 });
                 return out;
             }
+
+            /* metryki / źródła: skany ksiąg metrykalnych, wycinki itd. Nie są zdjęciami galerii – trafiają do „folderu” każdej osoby, której dotyczą */
+            var SRC_TYPES = { birth: "Akt urodzenia", marriage: "Akt ślubu", death: "Akt zgonu", other: "Inne" };
+            var SRC_ROLES = {                                   // [klucz, etykieta, maks. liczba osób (0 = bez limitu)]
+                birth: [["subject", "Osoba, której dotyczy akt", 1], ["parents", "Rodzice", 2], ["grand", "Dziadkowie", 4], ["others", "Inne osoby w akcie", 0]],
+                marriage: [["groom", "Pan Młody", 1], ["bride", "Pani Młoda", 1], ["gparents", "Rodzice Pana Młodego", 2], ["bparents", "Rodzice Pani Młodej", 2], ["others", "Inne osoby w akcie", 0]],
+                death: [["subject", "Osoba zmarła", 1], ["parents", "Rodzice", 2], ["spouse", "Żona / mąż", 1], ["others", "Inne osoby w akcie", 0]],
+                other: [["people", "Osoby, których dotyczy (np. wycinek z gazety)", 0]]
+            };
+            function normSources(g) {
+                var out = { folderUrl: DEFAULT_SOURCES_FOLDER, items: [] };
+                if (!g || typeof g !== "object") return out;
+                if (g.folderUrl !== undefined) out.folderUrl = safeFolderUrl(g.folderUrl);
+                var used = {}, n = 0;
+                (Array.isArray(g.items) ? g.items : []).slice(0, 5000).forEach(function (it) {
+                    if (!it || typeof it !== "object") return;
+                    var k = typeof it.file === "string" ? it.file.trim() : "";
+                    var file = /^[A-Za-z0-9_-]{10,80}$/.test(k) ? k : safeUrl(k);
+                    if (!file) return;
+                    var id = /^s\d{1,6}$/.test(it.id || "") && !used[it.id] ? it.id : "";
+                    if (!id) { do { n++; id = "s" + n; } while (used[id]); }
+                    used[id] = 1; var m = /^s(\d+)$/.exec(id); if (m && +m[1] > n) n = +m[1];
+                    var type = SRC_TYPES[it.type] ? it.type : "other", roles = {}, persons = [];
+                    SRC_ROLES[type].forEach(function (r) {
+                        var arr = (it.roles && Array.isArray(it.roles[r[0]]) ? it.roles[r[0]] : []).map(function (x) { return parseInt(x, 10); })
+                            .filter(function (x) { return x > 0 && persons.indexOf(x) === -1; });
+                        arr = arr.filter(function (x, i) { return arr.indexOf(x) === i; }).slice(0, r[2] || 60);
+                        roles[r[0]] = arr; arr.forEach(function (x) { persons.push(x); });
+                    });
+                    out.items.push({
+                        id: id, file: file, type: type, title: clean(it.title, 160), date: clean(it.date, 40), place: clean(it.place, 160), lang: clean(it.lang, 30),
+                        roles: roles, persons: persons, refSite: clean(it.refSite, 80), refUrl: safeUrl(it.refUrl), signature: clean(it.signature, 300),
+                        comment: clean(it.comment, 3000), transcript: clean(it.transcript, 12000)
+                    });
+                });
+                return out;
+            }
+            function srcTitle(it, nameOf) {                     // tytuł skanu: własny albo „Akt urodzenia – Jan Tuteja”
+                if (it.title) return it.title;
+                var main = it.persons.slice(0, it.type === "marriage" ? 2 : 1).map(nameOf).filter(Boolean);
+                return (SRC_TYPES[it.type] || "Dokument") + (main.length ? " – " + main.join(" i ") : "");
+            }
             function safePdf(s) {
                 s = clean(s, 300);
                 return /^\s*(javascript|data|vbscript):/i.test(s) ? "" : s;
@@ -1978,7 +2124,12 @@
                     gallery.items.forEach(function (it) { it.people = it.people.filter(function (pid) { return ids[pid]; }); });
                     var graves = normGraves(raw.graves);
                     graves.items.forEach(function (it) { it.persons = it.persons.filter(function (pid) { return ids[pid]; }); });
-                    return { version: 1, rootId: root, nextId: max + 1, people: people, marriages: marriages, gallery: gallery, graves: graves };
+                    var sources = normSources(raw.sources);
+                    sources.items.forEach(function (it) {
+                        Object.keys(it.roles).forEach(function (k) { it.roles[k] = it.roles[k].filter(function (pid) { return ids[pid]; }); });
+                        it.persons = it.persons.filter(function (pid) { return ids[pid]; });
+                    });
+                    return { version: 1, rootId: root, nextId: max + 1, people: people, marriages: marriages, gallery: gallery, graves: graves, sources: sources };
                 } catch (e) { return null; }
             }
 
@@ -2670,7 +2821,7 @@
                 buildSeed: buildSeed, normalize: normalize, buildModel: buildModel,
                 driveFolderId: driveFolderId, driveFileId: driveFileId, safeFolderUrl: safeFolderUrl, safeUrl: safeUrl,
                 layoutPedigree: layoutPedigree, layoutBranch: layoutBranch,
-                partnersOf: partnersOf, hueAt: hueAt, hueOf: hueOf, hueShade: hueShade, famMid: famMid, yearsText: yearsText, lifeYears: lifeYears, fmt: fmt, lineColor: lineColor
+                partnersOf: partnersOf, srcTypes: SRC_TYPES, srcRoles: SRC_ROLES, srcTitle: srcTitle, hueAt: hueAt, hueOf: hueOf, hueShade: hueShade, famMid: famMid, yearsText: yearsText, lifeYears: lifeYears, fmt: fmt, lineColor: lineColor
             };
         })();
     </script>
@@ -3038,7 +3189,7 @@
             var raw = {
                 version: DATA.version, rootId: DATA.rootId, nextId: DATA.nextId,
                 people: DATA.people.filter(function (p) { return !(p.living && ids[p.id]); }).concat(sec.people),
-                marriages: DATA.marriages.slice(), gallery: DATA.gallery, graves: DATA.graves
+                marriages: DATA.marriages.slice(), gallery: DATA.gallery, graves: DATA.graves, sources: DATA.sources
             };
             var seen = {};
             raw.marriages.forEach(function (m) { seen[m.a + "-" + m.b] = 1; });
@@ -3575,6 +3726,38 @@
             row.appendChild(more);
             box.appendChild(row);
         }
+        /* „Metryki / Źródła” w panelu osoby: 3 miniatury skanów (najpierw te, w których osoba jest główną bohaterką) + „wszystkie (x)” */
+        function srIsMain(it, pid) { return ["subject", "groom", "bride", "people"].some(function (k) { return (it.roles[k] || []).indexOf(pid) !== -1; }); }
+        function personSources(pid) {
+            var primary = { subject: 1, groom: 1, bride: 1, people: 1 };
+            return DATA.sources.items.filter(function (it) { return it.persons.indexOf(pid) !== -1; }).map(function (it) {
+                var main = Object.keys(primary).some(function (k) { return (it.roles[k] || []).indexOf(pid) !== -1; });
+                return { it: it, main: main, key: dateKey(it.date) };
+            }).sort(function (a, b) { return (b.main - a.main) || ((a.key == null ? 99999999 : a.key) - (b.key == null ? 99999999 : b.key)); }).map(function (x) { return x.it; });
+        }
+        function renderPanelSources(p) {
+            var box = $("pSrc"); box.innerHTML = "";
+            var all = personSources(p.id);
+            box.hidden = !all.length;
+            if (!all.length) return;
+            box.appendChild(el("h4", null, "Metryki / Źródła"));
+            var row = el("div", "pgal-row");
+            all.slice(0, 3).forEach(function (it) {
+                var a = el("a", "pgal-t");
+                a.href = "galeria.html?zakladka=zrodla&osoba=" + p.id + "&akt=" + it.id;
+                a.title = F.srcTitle(it, function (id) { return M.byId[id] ? M.byId[id].name : ""; });
+                a.appendChild(galImg(srImgObj(it), 300));
+                if (srIsMain(it, p.id)) a.appendChild(el("span", "psrc-b", F.srcTypes[it.type]));       // dopisek tylko, gdy skan dotyczy bezpośrednio tej osoby (np. jej akt zgonu, a nie ślub jej córki)
+                row.appendChild(a);
+            });
+            var more = el("a", "pgal-t pgal-more");
+            more.href = "galeria.html?zakladka=zrodla&osoba=" + p.id;
+            more.title = "Pokaż wszystkie metryki i źródła tej osoby";
+            more.appendChild(el("b", null, "+"));
+            more.appendChild(el("span", null, "wszystkie (" + all.length + ")"));
+            row.appendChild(more);
+            box.appendChild(row);
+        }
         /* „Grób” w panelu osoby: link do profilu każdego grobu, w którym jest pochowana (groby.html#gN) */
         function renderPanelGrave(p) {
             var box = $("pGrave"); box.innerHTML = "";
@@ -3647,6 +3830,7 @@
 
             $("pBio").textContent = p.bio || "";
             renderPanelGallery(p);
+            renderPanelSources(p);
             renderPanelGrave(p);
             $("paFather").hidden = !!p.father;
             $("paMother").hidden = !!p.mother;
@@ -4112,6 +4296,54 @@
         grvStrip.addEventListener("pointercancel", endVdrag);
         grvStrip.addEventListener("click", function (e) { if (vmoved) { e.preventDefault(); vmoved = false; } });
 
+        /* ---------- Metryki / Źródła: pasek na stronie głównej (10 losowych skanów, reszta w galerii) ---------- */
+        var srcStrip = $("srcStrip");
+        function updateSrcArrows() {
+            var max = srcStrip.scrollWidth - srcStrip.clientWidth;
+            $("srcPrev").hidden = !(max > 4 && srcStrip.scrollLeft > 10);
+            $("srcNext").hidden = !(max > 4 && srcStrip.scrollLeft < max - 4);
+        }
+        function renderSrcStrip() {
+            var all = DATA.sources.items, list = rndPick(all, 10, function (x) { return "s" + x.id; });
+            srcStrip.innerHTML = "";
+            $("zrodla").classList.toggle("no-sources", !all.length);
+            $("srcEmpty").hidden = all.length > 0;
+            $("srcWrap").hidden = !all.length;
+            $("srcCount").textContent = all.length ? (all.length > list.length ? "Pokazano: " + list.length + " z " + all.length + " " + plSkan(all.length) : "Dostępne: " + all.length + " " + plSkan(all.length)) : "";
+            var nameOf = function (id) { return M.byId[id] ? M.byId[id].name : ""; };
+            list.forEach(function (it) {
+                var main = ["subject", "groom", "bride", "people"].map(function (k) { return (it.roles[k] || [])[0]; }).filter(Boolean)[0] || it.persons[0];
+                var card = el("a", "gal-card");
+                card.href = "galeria.html?zakladka=zrodla&osoba=" + main + "&akt=" + it.id; card.setAttribute("role", "listitem"); card.draggable = false;
+                var ph = el("div", "gal-photo");
+                ph.appendChild(galImg(srImgObj(it), 600));
+                var ov = el("div", "gal-ov"); ov.appendChild(el("span", "gal-open", "Zobacz skan")); ph.appendChild(ov);
+                var info = el("div", "gal-info");
+                info.appendChild(el("h3", "gal-title", F.srcTitle(it, nameOf)));
+                info.appendChild(el("p", "gal-meta", [F.srcTypes[it.type], it.date].filter(Boolean).join(" · ")));
+                card.appendChild(ph); card.appendChild(info);
+                srcStrip.appendChild(card);
+            });
+            updateSrcArrows();
+        }
+        function plSkan(n) { var a = n % 10, b = n % 100; return n === 1 ? "skan" : (a >= 2 && a <= 4 && !(b >= 12 && b <= 14)) ? "skany" : "skanów"; }
+        srcStrip.addEventListener("scroll", updateSrcArrows);
+        window.addEventListener("resize", updateSrcArrows);
+        $("srcPrev").addEventListener("click", function () { srcStrip.scrollBy({ left: -srcStrip.clientWidth * 0.8, behavior: "smooth" }); });
+        $("srcNext").addEventListener("click", function () { srcStrip.scrollBy({ left: srcStrip.clientWidth * 0.8, behavior: "smooth" }); });
+        var sdrag = null, smoved = false;
+        srcStrip.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse" || e.button !== 0) return; sdrag = { x: e.clientX, sl: srcStrip.scrollLeft, moved: false }; smoved = false; });
+        srcStrip.addEventListener("pointermove", function (e) {
+            if (!sdrag) return;
+            var dx = e.clientX - sdrag.x;
+            if (!sdrag.moved && Math.abs(dx) > 6) { sdrag.moved = true; smoved = true; srcStrip.classList.add("dragging"); try { srcStrip.setPointerCapture(e.pointerId); } catch (err) {} }
+            if (sdrag.moved) srcStrip.scrollLeft = sdrag.sl - dx;
+        });
+        function endSdrag() { sdrag = null; srcStrip.classList.remove("dragging"); }
+        srcStrip.addEventListener("pointerup", endSdrag);
+        srcStrip.addEventListener("pointercancel", endSdrag);
+        srcStrip.addEventListener("click", function (e) { if (smoved) { e.preventDefault(); smoved = false; } });
+
         /* ---------- Urodziny: 3 ostatnie, dzisiejsze i 7 najbliższych (tylko osoby żyjące z pełną datą urodzenia) ---------- */
         var bdStrip = $("bdStrip");
         var MONTHS = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
@@ -4258,6 +4490,7 @@
 
         /* podgląd powiększony (lightbox) z panelem opisu */
         var lbBox = $("lb"), lbState = { list: [], i: 0, opener: null };
+        function lbW(it) { return 2800; }
         function lbShow(i) {
             var n = lbState.list.length;
             if (!n) return;
@@ -4268,12 +4501,12 @@
             img.classList.add("loading");
             img.onload = function () { img.classList.remove("loading"); if (lbSel) lbDrawFrame(); };
             img.onerror = function () {
-                var a = galAlt(it, 2000);
+                var a = galAlt(it, lbW(it));
                 if (a && !img.getAttribute("data-alt")) { img.setAttribute("data-alt", "1"); img.src = a; }
                 else img.classList.remove("loading");
             };
             img.alt = galTitle(it);
-            img.src = galUrl(it, 2000);
+            img.src = galUrl(it, lbW(it));
 
             /* panel z opisem */
             $("lbAlbum").textContent = it.album || "";
@@ -4307,7 +4540,7 @@
             open.textContent = it.id ? "Otwórz w Dysku Google ↗" : "Otwórz oryginał ↗";
             $("lbCount").textContent = (i + 1) + " / " + n;
             $("lbPrev").hidden = $("lbNext").hidden = n < 2;
-            if (n > 1) [i + 1, i - 1].forEach(function (k) { var o = lbState.list[(k + n) % n]; if (o) { var pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.src = galUrl(o, 2000); } });
+            if (n > 1) [i + 1, i - 1].forEach(function (k) { var o = lbState.list[(k + n) % n]; if (o) { var pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.src = galUrl(o, lbW(o)); } });
         }
         function lbOpen(list, i, opener) {
             lbState.list = list; lbState.opener = opener || null;
@@ -4382,10 +4615,77 @@
             if (e.key === "ArrowLeft") { e.preventDefault(); lbShow(lbState.i - 1); }
             else if (e.key === "ArrowRight") { e.preventDefault(); lbShow(lbState.i + 1); }
         });
+        /* ---------- powiększanie w podglądzie: kółko myszy, przyciski + / − / 0, podwójne kliknięcie, przeciąganie, szczypanie palcami ---------- */
+        (function () {
+            var main = $("lbMain"), stage = $("lbStage"), img = $("lbImg"), box = $("lb");
+            var s = 1, tx = 0, ty = 0, MAX = 8, pts = {}, drag = null, pinch = null;
+            function apply() {
+                stage.style.transform = (s === 1 && !tx && !ty) ? "" : "translate(" + tx + "px," + ty + "px) scale(" + s + ")";
+                stage.classList.toggle("zoomed", s > 1.001);
+                window.__lbZoomed = s > 1.001;
+                $("lbZoomPct").textContent = Math.round(s * 100) + "%";
+            }
+            function reset() { s = 1; tx = 0; ty = 0; apply(); }
+            function clamp() {
+                var mx = s * stage.offsetWidth / 2, my = s * stage.offsetHeight / 2;
+                tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+            }
+            function zoomAt(ns, cx, cy) {
+                ns = Math.max(1, Math.min(MAX, ns));
+                if (ns === s) return;
+                var r = stage.getBoundingClientRect(), ccx = r.left + r.width / 2 - tx, ccy = r.top + r.height / 2 - ty, k = ns / s;
+                tx = (cx - ccx) - k * ((cx - ccx) - tx); ty = (cy - ccy) - k * ((cy - ccy) - ty);
+                s = ns;
+                if (s <= 1.001) { s = 1; tx = 0; ty = 0; }
+                clamp(); apply();
+            }
+            function centre() { var r = main.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+            main.addEventListener("wheel", function (e) {
+                e.preventDefault();
+                var d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+                zoomAt(s * Math.exp(-d * 0.0018), e.clientX, e.clientY);
+            }, { passive: false });
+            stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
+            stage.addEventListener("dblclick", function (e) { if (s > 1.001) reset(); else zoomAt(2.5, e.clientX, e.clientY); });
+            stage.addEventListener("pointerdown", function (e) {
+                pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+                var ids = Object.keys(pts);
+                if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: s }; drag = null; }
+                else if (s > 1.001) { drag = { x: e.clientX, y: e.clientY, tx: tx, ty: ty }; stage.classList.add("panning"); }
+                try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+            });
+            stage.addEventListener("pointermove", function (e) {
+                if (!pts[e.pointerId]) return;
+                pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+                var ids = Object.keys(pts);
+                if (pinch && ids.length === 2) {
+                    var a = pts[ids[0]], b = pts[ids[1]];
+                    zoomAt(pinch.s * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2);
+                } else if (drag) { tx = drag.tx + (e.clientX - drag.x); ty = drag.ty + (e.clientY - drag.y); clamp(); apply(); }
+            });
+            function up(e) {
+                delete pts[e.pointerId]; pinch = null;
+                var ids = Object.keys(pts);
+                if (ids.length === 1 && s > 1.001) drag = { x: pts[ids[0]].x, y: pts[ids[0]].y, tx: tx, ty: ty }; else { drag = null; stage.classList.remove("panning"); }
+            }
+            stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+            $("lbZoomIn").addEventListener("click", function () { var c = centre(); zoomAt(s * 1.4, c[0], c[1]); });
+            $("lbZoomOut").addEventListener("click", function () { var c = centre(); zoomAt(s / 1.4, c[0], c[1]); });
+            $("lbZoomReset").addEventListener("click", reset);
+            document.addEventListener("keydown", function (e) {
+                if (box.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+                var c = centre();
+                if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(s * 1.4, c[0], c[1]); }
+                else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomAt(s / 1.4, c[0], c[1]); }
+                else if (e.key === "0") { e.preventDefault(); reset(); }
+            });
+            new MutationObserver(reset).observe(img, { attributes: true, attributeFilter: ["src"] });      // nowe zdjęcie: widok od początku
+            new MutationObserver(function () { if (box.hidden) reset(); }).observe(box, { attributes: true, attributeFilter: ["hidden"] });
+        })();
         var lbTouch = null;
         $("lbMain").addEventListener("touchstart", function (e) { lbTouch = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
         $("lbMain").addEventListener("touchend", function (e) {
-            if (lbTouch == null) return;
+            if (lbTouch == null || window.__lbZoomed) { lbTouch = null; return; }
             var dx = e.changedTouches[0].clientX - lbTouch;
             if (Math.abs(dx) > 50) lbShow(lbState.i + (dx < 0 ? 1 : -1));
             lbTouch = null;
@@ -4724,6 +5024,7 @@
             renderBioStrip();
             renderGalStrip();
             renderGraveStrip();
+            renderSrcStrip();
             renderBirthdays();
             if (state.selId && !M.byId[state.selId]) closePanel();
             if (state.view === "branch" && !M.byId[state.branch]) { state.view = "pedigree"; state.branch = null; }
@@ -5203,6 +5504,7 @@
             DATA.marriages = DATA.marriages.filter(function (m) { return m.a !== id && m.b !== id; });
             DATA.gallery.items.forEach(function (it) { it.people = (it.people || []).filter(function (pid) { return pid !== id; }); });
             DATA.graves.items.forEach(function (it) { it.persons = (it.persons || []).filter(function (pid) { return pid !== id; }); });
+            DATA.sources.items.forEach(function (it) { Object.keys(it.roles).forEach(function (k) { it.roles[k] = it.roles[k].filter(function (pid) { return pid !== id; }); }); it.persons = it.persons.filter(function (pid) { return pid !== id; }); });
             if (state.selId === id) closePanel();
             commit();
         }
@@ -5465,10 +5767,12 @@
             $("admList").hidden = tab !== "people";
             $("admGallery").hidden = tab !== "gallery";
             $("admGraves").hidden = tab !== "graves";
+            $("admSources").hidden = tab !== "sources";
+            $("tabSources").classList.toggle("active", tab === "sources");
             $("tabPeople").classList.toggle("active", tab === "people");
             $("tabGallery").classList.toggle("active", tab === "gallery");
             $("tabGraves").classList.toggle("active", tab === "graves");
-            if (tab === "gallery") renderAdmGallery(); else if (tab === "graves") renderAdmGraves(); else refreshList();
+            if (tab === "gallery") renderAdmGallery(); else if (tab === "graves") renderAdmGraves(); else if (tab === "sources") renderAdmSources(); else refreshList();
         }
         function gStatus(msg, kind) {
             var s = $("gStatus");
@@ -5669,10 +5973,10 @@
             img.removeAttribute("data-alt");
             img.onload = function () { renderPeOv(); };
             img.onerror = function () {
-                var a = galAlt(it, 2000);
+                var a = galAlt(it, lbW(it));
                 if (a && !img.getAttribute("data-alt")) { img.setAttribute("data-alt", "1"); img.src = a; }
             };
-            img.src = galUrl(it, 2000);
+            img.src = galUrl(it, lbW(it));
             $("pbCount").textContent = (pe.i + 1) + " / " + pe.list.length;
             $("pbPrev").disabled = pe.i === 0;
             $("pbNext").disabled = pe.i === pe.list.length - 1;
@@ -6046,6 +6350,211 @@
             closeGrEditor(); commit(); renderAdmGraves();
         });
 
+
+        /* ---------- panel administratora: metryki / źródła ---------- */
+        var SR_FILES = null;                       // lista plików z folderu skanów – tylko do wyboru w panelu
+        var srEdit = null;                         // { idx, file, roles: {klucz: [id…]} }
+        function srStatus(msg, kind) { var s = $("srStatus"); s.textContent = msg || ""; s.className = "g-status" + (kind ? " " + kind : ""); }
+        function srName(id) { var p = M.byId[id]; return p ? p.name : ""; }
+        function srThumb(k, w) { return /^[A-Za-z0-9_-]{10,80}$/.test(k) ? "https://drive.google.com/thumbnail?id=" + k + "&sz=w" + w : k; }
+        function srImgObj(it) { return /^[A-Za-z0-9_-]{10,80}$/.test(it.file) ? { id: it.file, title: "" } : { url: it.file, title: "" }; }
+        function srPersonsText(it) { return it.persons.map(srName).filter(Boolean).join(", ") || "—"; }
+        function renderAdmSources() {
+            $("srFolder").value = DATA.sources.folderUrl || "";
+            $("srKey").value = lsGet(LS_GKEY) || "";
+            var ft = $("srFType").value, fq = fold($("srFQ").value.trim());
+            var all = DATA.sources.items, tb = $("srRows");
+            var list = all.filter(function (it) {
+                if (ft && it.type !== ft) return false;
+                return !fq || fold(F.srcTitle(it, srName) + " " + srPersonsText(it) + " " + it.place + " " + it.date + " " + it.refSite).indexOf(fq) !== -1;
+            });
+            $("srInfo").textContent = (list.length === all.length ? "Skanów: " + all.length : "Wyświetlono: " + list.length + " z " + all.length);
+            tb.innerHTML = "";
+            list.forEach(function (it) {
+                var tr = document.createElement("tr"), td0 = el("td");
+                var im = document.createElement("img"); im.className = "g-thumb"; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.src = srThumb(it.file, 160); td0.appendChild(im);
+                tr.appendChild(td0);
+                var td1 = el("td"); td1.appendChild(el("strong", "", F.srcTitle(it, srName))); td1.appendChild(document.createElement("br"));
+                td1.appendChild(el("span", "", [F.srcTypes[it.type], it.date, it.refSite].filter(Boolean).join(" · ")));
+                tr.appendChild(td1);
+                tr.appendChild(el("td", "", srPersonsText(it)));
+                var td3 = el("td", "acts");
+                function btn(t, title, fn) { var b = el("button", "sbtn", t); b.type = "button"; b.title = title; b.addEventListener("click", fn); td3.appendChild(b); }
+                btn("Edytuj", "Edytuj skan", function () { openSrEditor(all.indexOf(it)); });
+                btn("Usuń", "Usuń skan", function () { if (confirm("Usunąć skan „" + F.srcTitle(it, srName) + "”?")) { all.splice(all.indexOf(it), 1); commit(); renderAdmSources(); } });
+                tr.appendChild(td3);
+                tb.appendChild(tr);
+            });
+        }
+        function srAllPersons() { var a = []; Object.keys(srEdit.roles).forEach(function (k) { srEdit.roles[k].forEach(function (id) { a.push(id); }); }); return a; }
+        function renderSrSlot() {
+            var d = $("srSlot"); d.innerHTML = "";
+            var k = srEdit.file, box = el("div", "gr-slot" + (k ? " has" : ""));
+            if (k) {
+                box.style.backgroundImage = 'url("' + srThumb(k, 260).replace(/"/g, "%22") + '")';
+                var x = el("button", "x", "×"); x.type = "button"; x.title = "Usuń plik"; x.addEventListener("click", function () { srEdit.file = ""; renderSrSlot(); renderSrPick(); });
+                box.appendChild(x);
+            } else box.textContent = "brak pliku";
+            box.style.width = "150px"; box.style.height = "110px";
+            d.appendChild(box);
+        }
+        function renderSrRoles() {
+            var host = $("srRoles"); host.innerHTML = "";
+            F.srcRoles[$("srType").value].forEach(function (r) {
+                var key = r[0], max = r[2], wrap = el("div", "sr-role");
+                var lab = el("label", "", r[1] + (max ? " (do " + max + ")" : "")); wrap.appendChild(lab);
+                var chips = el("div", "gr-chips"); wrap.appendChild(chips);
+                (srEdit.roles[key] || []).forEach(function (id, i) {
+                    var p = M.byId[id]; if (!p) return;
+                    var c = el("span", "gr-chip", p.name + (grLife(p) ? " (" + grLife(p) + ")" : ""));
+                    var x = el("button", "", "×"); x.type = "button"; x.title = "Usuń"; x.addEventListener("click", function () { srEdit.roles[key].splice(i, 1); renderSrRoles(); });
+                    c.appendChild(x); chips.appendChild(c);
+                });
+                var inp = el("input"); inp.type = "search"; inp.placeholder = "Wpisz imię lub nazwisko, aby dodać osobę…"; inp.autocomplete = "off"; wrap.appendChild(inp);
+                var res = el("div", "gr-res"); res.hidden = true; wrap.appendChild(res);
+                inp.addEventListener("input", function () {
+                    var q = fold(inp.value.trim()); res.innerHTML = "";
+                    if (!q) { res.hidden = true; return; }
+                    var used = srAllPersons();
+                    var found = M.people.filter(function (p) { return !p.living && used.indexOf(p.id) === -1 && fold(p.name + " " + (p.maiden || "")).indexOf(q) !== -1; })
+                        .sort(function (a, b) { return (a.d ? 0 : 1) - (b.d ? 0 : 1) || a.name.localeCompare(b.name, "pl"); }).slice(0, 12);
+                    if (!found.length) { res.appendChild(el("div", "lib-info", "Nikogo nie znaleziono.")); res.hidden = false; return; }
+                    found.forEach(function (p) {
+                        var b = el("button", "", p.name); b.type = "button"; b.appendChild(el("small", "", grLife(p)));
+                        b.addEventListener("click", function () {
+                            var arr = srEdit.roles[key] = srEdit.roles[key] || [];
+                            if (max === 1) arr.length = 0;
+                            if (max && arr.length >= max) { srStatus("W polu „" + r[1] + "” może być najwyżej " + max + " os.", "err"); return; }
+                            arr.push(p.id); renderSrRoles();
+                        });
+                        res.appendChild(b);
+                    });
+                    res.hidden = false;
+                });
+                host.appendChild(wrap);
+            });
+        }
+        function renderSrPick() {
+            var box = $("srPick"); box.innerHTML = "";
+            if (!SR_FILES) return;
+            if (!SR_FILES.length) { box.appendChild(el("span", "lib-info", "W folderze nie znaleziono plików.")); return; }
+            var used = {};                                                    // skany już dodane na stronie nie pojawiają się na liście wyboru
+            DATA.sources.items.forEach(function (x) { used[x.file] = 1; });
+            var free = SR_FILES.filter(function (f) { return !used[f.id] || f.id === srEdit.file; });
+            if (!free.length) { box.appendChild(el("span", "lib-info", "Wszystkie pliki z folderu (" + SR_FILES.length + ") są już dodane na stronie.")); return; }
+            box.appendChild(el("span", "lib-info", "Niewykorzystane: " + free.length + " z " + SR_FILES.length + " plików w folderze."));
+            free.forEach(function (f) {
+                var im = document.createElement("img"); im.alt = f.name; im.title = f.name; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; im.src = srThumb(f.id, 160);
+                im.className = "doc" + (srEdit.file === f.id ? " sel" : "");
+                im.addEventListener("click", function () {
+                    srEdit.file = f.id;
+                    if (!$("srTitle").value && !$("srPlace").value) { /* nazwa pliku bywa podpowiedzią (np. sygnatura) – nie wpisujemy jej sami */ }
+                    renderSrSlot(); renderSrPick();
+                });
+                box.appendChild(im);
+            });
+        }
+        function openSrEditor(idx) {
+            var it = idx >= 0 ? DATA.sources.items[idx] : { type: "birth", title: "", date: "", place: "", lang: "", roles: {}, refSite: "", refUrl: "", signature: "", comment: "", transcript: "", file: "" };
+            var roles = {}; Object.keys(it.roles || {}).forEach(function (k) { roles[k] = it.roles[k].slice(); });
+            srEdit = { idx: idx, file: it.file || "", roles: roles };
+            $("srType").value = it.type; $("srTitle").value = it.title; $("srDate").value = it.date; $("srPlace").value = it.place;
+            var known = ["Skanoteka", "Szukajwarchiwach", "CAAK", "Jagiellońska Biblioteka Cyfrowa"];
+            if (!it.refSite) { $("srSite").value = ""; $("srSiteOther").value = ""; }
+            else if (known.indexOf(it.refSite) !== -1) { $("srSite").value = it.refSite; $("srSiteOther").value = ""; }
+            else { $("srSite").value = "__inne"; $("srSiteOther").value = it.refSite; }
+            $("srSiteOtherBox").hidden = $("srSite").value !== "__inne";
+            $("srUrl").value = it.refUrl; $("srSig").value = it.signature; $("srLang").value = it.lang || ""; $("srComment").value = it.comment; $("srTrans").value = it.transcript;
+            $("srLink").value = ""; $("srPick").hidden = true; srStatus("");
+            renderSrSlot(); renderSrRoles(); $("srEditor").hidden = false; $("srType").focus();
+            $("srEditor").scrollIntoView({ block: "nearest" });
+        }
+        function closeSrEditor() { srEdit = null; $("srEditor").hidden = true; }
+        function loadSrFolder() {
+            var fid = F.driveFolderId(DATA.sources.folderUrl), key = ($("srKey").value || "").trim();
+            if (!fid) { srStatus("Najpierw wpisz link do folderu ze skanami.", "err"); return Promise.resolve(); }
+            if (!key) { srStatus("Do wczytania listy potrzebny jest klucz API (jak w zakładce „Galeria”). Możesz też wkleić link do pliku ręcznie.", "err"); return Promise.resolve(); }
+            lsSet(LS_GKEY, key); srStatus("Pobieram listę plików…"); $("srLoad").disabled = true;
+            var found = [];
+            function page(id, depth, token) {
+                var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent("'" + id + "' in parents and trashed=false") +
+                    "&fields=" + encodeURIComponent("nextPageToken,files(id,name,mimeType)") + "&pageSize=1000&orderBy=name&supportsAllDrives=true&includeItemsFromAllDrives=true&key=" + encodeURIComponent(key) +
+                    (token ? "&pageToken=" + encodeURIComponent(token) : "");
+                return fetch(url).then(function (r) {
+                    return r.json().then(function (j) { if (!r.ok) { var e = new Error((j.error && j.error.message) || ("HTTP " + r.status)); e.status = r.status; throw e; } return j; });
+                }).then(function (j) {
+                    var subs = [];
+                    (j.files || []).forEach(function (f) {
+                        if (f.mimeType === "application/vnd.google-apps.folder") { if (depth < 2) subs.push(f); }
+                        else if (/^image\//.test(f.mimeType || "") || f.mimeType === "application/pdf") found.push({ id: f.id, name: f.name });
+                    });
+                    var next = j.nextPageToken ? page(id, depth, j.nextPageToken) : Promise.resolve();
+                    return next.then(function () { return subs.reduce(function (p, f) { return p.then(function () { return page(f.id, depth + 1, ""); }); }, Promise.resolve()); });
+                });
+            }
+            return page(fid, 0, "").then(function () {
+                SR_FILES = found; srStatus("Wczytano " + found.length + " plik(ów) z folderu.", "ok");
+                if (srEdit) { $("srPick").hidden = false; renderSrPick(); }
+            }).catch(function (err) {
+                var m = err && err.message ? err.message : "";
+                if (err && err.status === 400) m = "Klucz API jest nieprawidłowy. (" + m + ")";
+                else if (err && err.status === 403) m = "Dostęp zabroniony – włącz „Google Drive API” dla klucza. (" + m + ")";
+                else if (err && err.status === 404) m = "Nie znaleziono folderu – sprawdź link i udostępnienie. (" + m + ")";
+                else if (!err || !err.status) m = "Nie udało się połączyć z Dyskiem Google. " + m;
+                srStatus(m, "err");
+            }).then(function () { $("srLoad").disabled = false; });
+        }
+        $("tabSources").addEventListener("click", function () { showAdmTab("sources"); });
+        $("srNew").addEventListener("click", function () { openSrEditor(-1); });
+        $("srCancel").addEventListener("click", closeSrEditor);
+        $("srLoad").addEventListener("click", loadSrFolder);
+        $("srKey").addEventListener("change", function () { lsSet(LS_GKEY, this.value.trim()); });
+        $("srFType").addEventListener("change", renderAdmSources);
+        $("srFQ").addEventListener("input", renderAdmSources);
+        $("srFolder").addEventListener("change", function () {
+            var v = this.value.trim(), clean = v ? F.safeFolderUrl(v) : "";
+            if (v && !clean) { alert("To nie wygląda na link do folderu Dysku Google (powinien zawierać „/folders/…”)."); this.value = DATA.sources.folderUrl || ""; return; }
+            DATA.sources.folderUrl = clean; SR_FILES = null; commit();
+        });
+        $("srSite").addEventListener("change", function () { $("srSiteOtherBox").hidden = this.value !== "__inne"; });
+        $("srType").addEventListener("change", function () {            // zmiana rodzaju: osoby zostają, trafiają do pasujących pól (reszta do „Inne osoby”)
+            var all = srAllPersons(), old = srEdit.roles, next = {}, defs = F.srcRoles[this.value], moved = {};
+            defs.forEach(function (r) { next[r[0]] = (old[r[0]] || []).slice(0, r[2] || 60); next[r[0]].forEach(function (id) { moved[id] = 1; }); });
+            var last = defs[defs.length - 1];
+            all.forEach(function (id) { if (!moved[id] && !last[2]) next[last[0]].push(id); });
+            srEdit.roles = next; renderSrRoles();
+        });
+        $("srPickBtn").addEventListener("click", function () {
+            var box = $("srPick");
+            if (!box.hidden) { box.hidden = true; return; }
+            box.hidden = false;
+            if (!SR_FILES) loadSrFolder(); else renderSrPick();
+        });
+        $("srLinkSet").addEventListener("click", function () {
+            var v = $("srLink").value.trim(); if (!v) return;
+            var id = F.driveFileId(v), key = id || F.safeUrl(v);
+            if (!key) { srStatus("To nie wygląda na link do pliku z Dysku Google ani na adres https://…", "err"); return; }
+            srEdit.file = key; $("srLink").value = ""; srStatus(""); renderSrSlot(); renderSrPick();
+        });
+        $("srSave").addEventListener("click", function () {
+            var site = $("srSite").value === "__inne" ? $("srSiteOther").value.trim() : $("srSite").value;
+            var it = {
+                file: srEdit.file, type: $("srType").value, title: $("srTitle").value.trim(), date: $("srDate").value.trim(), place: $("srPlace").value.trim(), lang: $("srLang").value,
+                roles: {}, refSite: site, refUrl: $("srUrl").value.trim(), signature: $("srSig").value.trim(), comment: $("srComment").value.trim(), transcript: $("srTrans").value.trim()
+            };
+            if (!it.file) { alert("Wybierz plik skanu z folderu albo wklej jego link."); return; }
+            if (it.refUrl && !F.safeUrl(it.refUrl)) { alert("Link do serwisu źródłowego musi zaczynać się od https://"); return; }
+            var persons = [];
+            F.srcRoles[it.type].forEach(function (r) { it.roles[r[0]] = (srEdit.roles[r[0]] || []).slice(0, r[2] || 60); it.roles[r[0]].forEach(function (id) { persons.push(id); }); });
+            if (!persons.length) { alert("Wskaż co najmniej jedną osobę, której dotyczy skan."); return; }
+            it.persons = persons;
+            var items = DATA.sources.items;
+            if (srEdit.idx >= 0) it.id = items[srEdit.idx].id;
+            else { var mx = 0; items.forEach(function (x) { var m = /^s(\d+)$/.exec(x.id); if (m && +m[1] > mx) mx = +m[1]; }); it.id = "s" + (mx + 1); }
+            if (srEdit.idx >= 0) items[srEdit.idx] = it; else items.push(it);
+            closeSrEditor(); commit(); renderAdmSources();
+        });
+
         $("tabPeople").addEventListener("click", function () { showAdmTab("people"); });
         $("tabGallery").addEventListener("click", function () { showAdmTab("gallery"); });
         $("abGallery").addEventListener("click", function () { admTab = "gallery"; showList(); });
@@ -6162,6 +6671,7 @@
         renderBioStrip();
         renderGalStrip();
         renderGraveStrip();
+        renderSrcStrip();
         renderBirthdays();
         render();
         syncToolbar();
