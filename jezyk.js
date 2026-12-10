@@ -371,6 +371,8 @@ add({
 "zablokuj": "lock",
 "Dane rodziny odblokowane · zablokuj": "Family data unlocked · lock"
 });
+add({ "Foldery": "Folders", "← Wszystkie skany": "← All scans" });
+add({ "wg rodzaju aktu": "by record type", "Sortowanie skanów": "Sorting of scans" });
 
 
     /* ====== REGUŁY: wzorce zakotwiczone (całe napisy złożone z części interfejsu i danych) ====== */

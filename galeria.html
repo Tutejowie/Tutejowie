@@ -130,6 +130,9 @@
         .g-tab:hover { color: var(--ink); }
         .g-tab.active { color: var(--ink); border-bottom-color: var(--accent); }
         .sr-bar { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: center; margin: 0 0 1rem; font: 0.85rem sans-serif; color: var(--muted); }
+        .sr-sortrow { display: flex; justify-content: flex-end; margin: -0.3rem 0 0.8rem; font: 0.85rem sans-serif; color: var(--muted); }
+        .sr-sortrow label { display: inline-flex; align-items: center; gap: 0.5rem; }
+        .sr-sortrow select { font: 0.88rem sans-serif; padding: 0.4rem 0.7rem; border: 1px solid #cfd4dc; border-radius: 999px; background: #fff; color: var(--ink); min-width: 13.5rem; }
         .sr-bar input[type=search], .sr-bar select { font: 0.88rem sans-serif; padding: 0.45rem 0.7rem; border: 1px solid #cfd4dc; border-radius: 999px; background: #fff; color: var(--ink); }
         .sr-bar input[type=search] { min-width: 220px; flex: 1; max-width: 340px; }
         .sr-people { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
@@ -276,6 +279,18 @@
         }
 .share-btn { cursor: pointer; font: 600 0.82rem sans-serif; }
     </style>
+    <script>
+    /* tryb „okno nad stroną główną”: pokazujemy tylko podgląd, a zamknięcie wysyła sygnał do strony nadrzędnej */
+    (function () {
+        if (!/[?&]embed=1/.test(location.search) || window.top === window) return;
+        document.documentElement.className += " embed";
+        var st = document.createElement("style");
+        st.textContent = "html.embed,html.embed body{background:transparent!important}html.embed body>*:not(#lb):not(#ov):not(script):not(style){display:none!important}";
+        document.head.appendChild(st);
+        var b = document.createElement("base"); b.target = "_top"; document.head.appendChild(b);
+        window.__embedClose = function () { try { window.parent.postMessage({ tutejaEmbedClose: 1 }, "*"); } catch (e) {} };
+    })();
+    </script>
     <script src="noc.js"></script>
     <script src="jezyk.js"></script>
 </head>
@@ -343,7 +358,10 @@
                     <div id="srcPane">
                         <div class="sr-bar" id="srBar">
                             <div class="chips" id="srChips" role="group" aria-label="Rodzaj skanu"></div>
+                        </div>
+                        <div class="sr-sortrow" id="srSortRow">
                             <label id="srSortBox">Sortuj <select id="srSort" aria-label="Sortowanie folderów"><option value="name">wg nazwiska A–Z</option><option value="count">wg liczby skanów</option></select></label>
+                            <label id="srDateBox" hidden>Sortuj <select id="srDate" aria-label="Sortowanie skanów"><option value="">wg rodzaju aktu</option><option value="asc">wg daty – od najstarszych</option><option value="desc">wg daty – od najnowszych</option></select></label>
                         </div>
                         <div id="srHead" class="src-head" hidden></div>
                         <p class="g-count" id="srCount"></p>
@@ -986,7 +1004,7 @@
             return it;
         }).filter(Boolean);
         srcItems.forEach(function (it) { it.people.forEach(function (id) { srcCount[id] = (srcCount[id] || 0) + 1; }); });
-        var srShown = [], srSort = "name", srType = "";
+        var srShown = [], srSort = "name", srType = "", srView = "folders", srDate = "";
         function srcSort(list, focus) {
             return list.slice().sort(function (a, b) {
                 var ma = a.mainIds.indexOf(focus) !== -1 ? 0 : 1, mb = b.mainIds.indexOf(focus) !== -1 ? 0 : 1;
@@ -1003,19 +1021,21 @@
         }
         function srRenderChips() {
             var box = $("srChips"); box.innerHTML = "";
-            [["", "Wszystkie"], ["birth", SRC_PLURAL.birth], ["marriage", SRC_PLURAL.marriage], ["death", SRC_PLURAL.death], ["other", "Inne"]].forEach(function (c) {
-                var n = c[0] ? srcItems.filter(function (it) { return it.type === c[0]; }).length : srcItems.length;
-                if (c[0] && !n) return;
-                var b = mk("button", "chip" + (srType === c[0] ? " active" : ""), c[1] + " (" + n + ")"); b.type = "button";
-                b.addEventListener("click", function () { srType = c[0]; srRender(); });
+            [["folders", "Foldery"], ["", "Wszystkie"], ["birth", SRC_PLURAL.birth], ["marriage", SRC_PLURAL.marriage], ["death", SRC_PLURAL.death], ["other", "Inne"]].forEach(function (c) {
+                var isF = c[0] === "folders";
+                var n = isF ? 0 : c[0] ? srcItems.filter(function (it) { return it.type === c[0]; }).length : srcItems.length;
+                if (!isF && c[0] && !n) return;
+                var act = isF ? srView === "folders" : (srView !== "folders" && srType === c[0]);
+                var b = mk("button", "chip" + (act ? " active" : ""), isF ? c[1] : c[1] + " (" + n + ")"); b.type = "button";
+                b.addEventListener("click", function () { if (isF) { srView = "folders"; srType = ""; } else { srView = "flat"; srType = c[0]; } srRender(); });
                 box.appendChild(b);
             });
         }
         function srRender() {
             srRenderChips(); renderActive();
-            var q = fold(query), inFolder = persons.length > 0;
-            $("srPeople").hidden = inFolder; $("srGrid").hidden = !inFolder; $("srHead").hidden = !inFolder; $("srSortBox").hidden = inFolder; $("srNone").hidden = true;
-            if (!srcItems.length) { $("srBar").hidden = true; $("srCount").textContent = ""; $("srPeople").hidden = true; $("srNone").hidden = false; $("srNone").textContent = "Nie dodano jeszcze żadnych metryk ani źródeł."; return; }
+            var q = fold(query), inFolder = persons.length > 0 || srView !== "folders";
+            $("srPeople").hidden = inFolder; $("srGrid").hidden = !inFolder; $("srHead").hidden = !persons.length; $("srSortBox").hidden = inFolder; $("srDateBox").hidden = !inFolder; $("srNone").hidden = true;
+            if (!srcItems.length) { $("srBar").hidden = true; $("srSortRow").hidden = true; $("srCount").textContent = ""; $("srPeople").hidden = true; $("srNone").hidden = false; $("srNone").textContent = "Nie dodano jeszcze żadnych metryk ani źródeł."; return; }
             if (!inFolder) {
                 var byP = {};
                 srcItems.forEach(function (it) { if (srPass(it)) it.people.forEach(function (id) { byP[id] = 1; }); });
@@ -1044,9 +1064,15 @@
             } else {
                 var all0 = srcItems.filter(function (it) { return srPass(it) && persons.every(function (id) { return it.people.indexOf(id) !== -1; }); });
                 var shown = srcSort(all0.filter(function (it) { return !q || it.hay.indexOf(q) !== -1; }), persons[0]);
+                if (srDate) shown = shown.slice().sort(function (a, b) {
+                    var ka = dateKey(a.date), kb = dateKey(b.date);
+                    if (ka == null && kb == null) return a.title.localeCompare(b.title, "pl");
+                    if (ka == null) return 1; if (kb == null) return -1;
+                    return (srDate === "asc" ? ka - kb : kb - ka) || a.title.localeCompare(b.title, "pl");
+                });
                 srShown = shown;
                 var head = $("srHead"); head.innerHTML = "";
-                var back = mk("button", "btn ghost", "← Wszystkie osoby"); back.type = "button"; back.addEventListener("click", function () { persons = []; renderGrid(); });
+                var back = mk("button", "btn ghost", srView === "folders" ? "← Wszystkie osoby" : "← Wszystkie skany"); back.type = "button"; back.addEventListener("click", function () { persons = []; renderGrid(); });
                 head.appendChild(back);
                 if (persons.length === 1) {
                     var p0 = peopleById[persons[0]];
@@ -1089,6 +1115,7 @@
             if (c) lbOpen(srShown, Number(c.getAttribute("data-i")), c);
         });
         $("srSort").addEventListener("change", function () { srSort = this.value; srRender(); });
+        $("srDate").addEventListener("change", function () { srDate = this.value; srRender(); });
 
         if (folderId) { $("folderLink").href = "https://drive.google.com/drive/folders/" + folderId; $("folderLink").hidden = false; }
         if (items.length || srcItems.length) {
@@ -1283,6 +1310,7 @@
             document.body.classList.remove("lb-open");
             $("lbImg").removeAttribute("src");
             if (lbState.opener && lbState.opener.focus) { try { lbState.opener.focus(); } catch (e) {} }
+            if (window.__embedClose) window.__embedClose();
         }
         $("lbX").addEventListener("click", lbClose);
         var wantedPhoto = (/[?&]zdjecie=([^&#]+)/.exec(location.search) || [])[1];
@@ -1310,7 +1338,7 @@
             if (!wp && wItem) wp = wItem.mainIds[0] || wItem.people[0];
             if (wp && peopleById[wp]) persons = [wp];
             showTab("src");
-            if (wItem) { var wi2 = srShown.indexOf(wItem); if (wi2 >= 0) lbOpen(srShown, wi2, null); }
+            if (wItem) { var wi2 = srShown.indexOf(wItem); if (window.__embedClose) lbOpen([wItem], 0, null); else if (wi2 >= 0) lbOpen(srShown, wi2, null); }
         }
         /* ---------- powiększanie w podglądzie: kółko myszy, przyciski + / − / 0, podwójne kliknięcie, przeciąganie, szczypanie palcami ---------- */
         (function () {

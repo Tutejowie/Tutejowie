@@ -4326,8 +4326,37 @@
             });
             updateSrcArrows();
         }
+        /* skan lub grób otwierany na stronie głównej: podgląd w oknie nad stroną (ta sama strona w trybie „embed”), bez przechodzenia do galerii/grobów */
+        function embedOpen(url) {
+            var ov = document.getElementById("embedOv");
+            if (!ov) {
+                ov = document.createElement("div"); ov.id = "embedOv";
+                ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55)";
+                var fr = document.createElement("iframe"); fr.title = "Podgląd"; fr.style.cssText = "border:0;width:100%;height:100%;background:transparent";
+                fr.setAttribute("allowtransparency", "true"); fr.id = "embedFr"; ov.appendChild(fr); document.body.appendChild(ov);
+                window.addEventListener("message", function (e) { if (e.data && e.data.tutejaEmbedClose) embedClose(); });
+                document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !ov.hidden) embedClose(); });
+            }
+            document.getElementById("embedFr").src = url;
+            ov.hidden = false; document.body.style.overflow = "hidden";
+            try { document.getElementById("embedFr").focus(); } catch (e) {}
+        }
+        function embedClose() {
+            var ov = document.getElementById("embedOv"); if (!ov) return;
+            ov.hidden = true; document.body.style.overflow = "";
+            document.getElementById("embedFr").src = "about:blank";
+        }
+        function embedClick(e) {
+            var a = e.target.closest && e.target.closest("a.gal-card");
+            if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            var u = a.getAttribute("href"), h = u.indexOf("#"), hash = h >= 0 ? u.slice(h) : "", base = h >= 0 ? u.slice(0, h) : u;
+            embedOpen(base + (base.indexOf("?") >= 0 ? "&" : "?") + "embed=1" + hash);
+        }
         function plSkan(n) { var a = n % 10, b = n % 100; return n === 1 ? "skan" : (a >= 2 && a <= 4 && !(b >= 12 && b <= 14)) ? "skany" : "skanów"; }
         srcStrip.addEventListener("scroll", updateSrcArrows);
+        srcStrip.addEventListener("click", embedClick);
+        grvStrip.addEventListener("click", embedClick);
         window.addEventListener("resize", updateSrcArrows);
         $("srcPrev").addEventListener("click", function () { srcStrip.scrollBy({ left: -srcStrip.clientWidth * 0.8, behavior: "smooth" }); });
         $("srcNext").addEventListener("click", function () { srcStrip.scrollBy({ left: srcStrip.clientWidth * 0.8, behavior: "smooth" }); });
